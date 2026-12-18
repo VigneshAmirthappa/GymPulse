@@ -1,0 +1,37 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """App settings. Each field is read from an environment variable of the same
+    name (case-insensitive) or from a .env file; the value here is the fallback."""
+
+    app_name: str = "GymPulse API"
+    database_url: str = "postgresql+psycopg://gympulse:gympulse@localhost:5432/gympulse"
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+
+settings = Settings()
+
+
+# For reference: roughly what the class above would look like WITHOUT BaseSettings.
+# You would have to read env vars, load .env, and check types by hand:
+#
+# import os
+# from dotenv import load_dotenv  # needs the python-dotenv package
+#
+# load_dotenv(".env")  # copy values from .env into the environment
+#
+#
+# class Settings:
+#     def __init__(self):
+#         self.app_name: str = os.getenv("APP_NAME", "GymPulse API")
+#         self.database_url: str = os.getenv(
+#             "DATABASE_URL",
+#             "postgresql+psycopg://gympulse:gympulse@localhost:5432/gympulse",
+#         )
+#         # No automatic type checking: os.getenv always returns a string,
+#         # so an int field would need int(os.getenv("PORT", "8000")) by hand.
+#
+#
+# settings = Settings()

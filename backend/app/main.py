@@ -1,0 +1,16 @@
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+
+from app.config import settings
+from app.database import check_database
+
+app = FastAPI(title=settings.app_name)
+
+
+@app.get("/health")
+def health():
+    """Report whether the API can reach the database."""
+    if check_database():
+        return {"database": "ok"}
+    # 503 = Service Unavailable: the API runs, but it cannot do its job without the DB.
+    return JSONResponse(status_code=503, content={"database": "error"})

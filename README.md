@@ -1,0 +1,77 @@
+# GymPulse
+
+[![CI](https://github.com/VigneshAmirthappa/GymPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/VigneshAmirthappa/GymPulse/actions/workflows/ci.yml)
+
+GymPulse is an AI assistant for a multi-branch gym. It shows which members are about to leave, forecasts next quarter's revenue per branch, answers rule and data questions in plain English, and drafts renewal messages that a person approves before they are sent.
+
+There are two kinds of user. The **admin** (gym owner) sets up branches, plans, member files and gym rules, and sees all branches. A **branch manager** sees only their own branch.
+
+> **Status:** early build. Milestone M0 (setup) is in progress: the API and database run in Docker, and `/health` checks the database.
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| API and data | FastAPI, Pydantic, SQLAlchemy, PostgreSQL |
+| Runs in | Docker Compose |
+| Tests | pytest, GitHub Actions |
+| Planned | Angular, scikit-learn, Prophet, LangChain, ChromaDB, LangGraph, Agno, MCP, LangSmith |
+
+## Run it
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+
+```bash
+cp .env.example .env          # then edit .env and set your own passwords
+docker compose up --build
+```
+
+Then open http://localhost:8000/health. You should see:
+
+```json
+{"database": "ok"}
+```
+
+FastAPI's interactive API docs are at http://localhost:8000/docs.
+
+To stop everything, press `Ctrl+C`, then run `docker compose down`.
+
+## Run the tests
+
+The tests don't need Docker or a database.
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate        # on macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+pytest -v
+```
+
+GitHub Actions runs the same tests on every push. The badge at the top shows the latest result.
+
+## Project layout
+
+```
+GymPulse/
+├── docker-compose.yml      starts the api and db containers
+├── .env.example            sample settings; copy to .env
+├── .github/workflows/ci.yml  runs the tests on GitHub
+└── backend/
+    ├── Dockerfile          builds the api container
+    ├── requirements.txt    packages the app needs
+    ├── requirements-dev.txt  packages for testing
+    ├── pytest.ini          test settings
+    ├── app/
+    │   ├── main.py         FastAPI app and GET /health
+    │   ├── config.py       reads settings from the environment or .env
+    │   └── database.py     database connection and health check
+    └── tests/
+        └── test_health.py  tests for /health
+```
+
+## Roadmap
+
+Work is tracked as [GitHub issues](https://github.com/VigneshAmirthappa/GymPulse/issues), grouped into milestones:
+
+M0 Setup · M1 Data · M2 Auth and import · M3 ML · M4 RAG · M5 MCP · M6 LangGraph · M7 Agno · M8 Guardrails · M9 Angular UI

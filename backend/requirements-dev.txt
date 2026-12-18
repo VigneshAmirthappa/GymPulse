@@ -1,0 +1,3 @@
+# Tools for development and testing only. Not installed in the Docker image.
+pytest==8.3.4
+httpx==0.28.1

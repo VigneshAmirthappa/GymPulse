@@ -34,6 +34,12 @@ Then open http://localhost:8000/health. You should see:
 
 FastAPI's interactive API docs are at http://localhost:8000/docs.
 
+The first time, and after pulling new database changes, create or update the tables. Run this in a second terminal while the app is running:
+
+```bash
+docker compose exec api alembic upgrade head
+```
+
 To stop everything, press `Ctrl+C`, then run `docker compose down`.
 
 ## Run the tests
@@ -62,12 +68,18 @@ GymPulse/
     ├── requirements.txt    packages the app needs
     ├── requirements-dev.txt  packages for testing
     ├── pytest.ini          test settings
+    ├── alembic.ini         Alembic (migration tool) settings
+    ├── alembic/
+    │   ├── env.py          connects Alembic to our settings and models
+    │   └── versions/       one file per database change
     ├── app/
     │   ├── main.py         FastAPI app and GET /health
     │   ├── config.py       reads settings from the environment or .env
-    │   └── database.py     database connection and health check
+    │   ├── database.py     database connection and health check
+    │   └── models.py       the 9 database tables as Python classes
     └── tests/
-        └── test_health.py  tests for /health
+        ├── test_health.py  tests for /health
+        └── test_models.py  checks all 9 tables are defined
 ```
 
 ## Roadmap

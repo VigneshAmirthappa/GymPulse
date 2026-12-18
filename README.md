@@ -40,6 +40,14 @@ The first time, and after pulling new database changes, create or update the tab
 docker compose exec api alembic upgrade head
 ```
 
+To fill the tables with 2 years of sample data for 5 branches (all names are made up), run:
+
+```bash
+docker compose exec api python -m app.seed
+```
+
+This empties every table first, so you can run it again at any time. Demo logins: `admin@gympulse.example`, or a manager such as `manager.annanagar@gympulse.example`, all with password `demo1234`.
+
 To stop everything, press `Ctrl+C`, then run `docker compose down`.
 
 ## Run the tests
@@ -76,10 +84,13 @@ GymPulse/
     │   ├── main.py         FastAPI app and GET /health
     │   ├── config.py       reads settings from the environment or .env
     │   ├── database.py     database connection and health check
-    │   └── models.py       the 9 database tables as Python classes
+    │   ├── models.py       the 9 database tables as Python classes
+    │   ├── security.py     password hashing
+    │   └── seed.py         fills the database with sample data
     └── tests/
         ├── test_health.py  tests for /health
-        └── test_models.py  checks all 9 tables are defined
+        ├── test_models.py  checks all 9 tables are defined
+        └── test_seed.py    checks the sample data and that it's repeatable
 ```
 
 ## Roadmap

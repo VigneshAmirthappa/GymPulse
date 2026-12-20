@@ -81,6 +81,17 @@ The admin configures branches, membership plans and PT packages. Any logged-in u
 - `PATCH` changes only the fields you send, e.g. `{"price": 2200}`.
 - Names must be unique: a duplicate gives **409**. Bad values (negative price, 0 months) give **422**.
 
+## Dashboard numbers
+
+`GET /dashboard/kpis` gives the 4 numbers for the dashboard cards. The admin sees all branches, or one with `?branch_id=`; a manager always gets their own branch (another branch gives **403**).
+
+| Number | How it is counted |
+|---|---|
+| `active_members` | members whose membership has not ended (expiry date today or later) |
+| `revenue_this_month` | all payments from the 1st of this month up to today (memberships and PT) |
+| `expiring_in_7_days` | active members whose membership ends in the next 7 days |
+| `high_risk_members` | active members the churn model marked "high" (0 until the churn model in M3) |
+
 ## Run the tests
 
 The tests don't need Docker or a database.
@@ -120,13 +131,15 @@ GymPulse/
     │   ├── auth.py         login, tokens, roles and the branch filter
     │   ├── members.py      GET /members (filtered by branch)
     │   ├── setup.py        admin setup: branches, plans, PT packages
+    │   ├── dashboard.py    GET /dashboard/kpis: the 4 dashboard numbers
     │   └── seed.py         fills the database with sample data
     └── tests/
         ├── test_health.py  tests for /health
         ├── test_models.py  checks all 9 tables are defined
         ├── test_seed.py    checks the sample data and that it's repeatable
         ├── test_auth.py    login, tokens and the branch filter
-        └── test_setup.py   setup API and who may change what
+        ├── test_setup.py   setup API and who may change what
+        └── test_dashboard.py  dashboard numbers match the seed data
 ```
 
 ## Roadmap

@@ -1,3 +1,5 @@
 # Tools for development and testing only. Not installed in the Docker image.
 pytest==8.3.4
 httpx==0.28.1
+# Makes the sample PDF in samples/ (make_samples.py)
+fpdf2==2.9.0

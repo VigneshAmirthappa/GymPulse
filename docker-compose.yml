@@ -25,6 +25,8 @@ services:
     environment:
       # Inside Docker the database host is the service name "db", not localhost.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-gympulse}:${POSTGRES_PASSWORD:-gympulse}@db:5432/${POSTGRES_DB:-gympulse}
+      # Signs login tokens. Set your own in .env; the fallback is for development only.
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-in-the-env-file}
     ports:
       - "8000:8000"
     depends_on:

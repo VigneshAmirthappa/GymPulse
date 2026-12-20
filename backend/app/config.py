@@ -8,6 +8,13 @@ class Settings(BaseSettings):
     app_name: str = "GymPulse API"
     database_url: str = "postgresql+psycopg://gympulse:gympulse@localhost:5432/gympulse"
 
+    # Login tokens (JWT). The secret signs every token, so nobody can fake one.
+    # Set your own long random JWT_SECRET in .env; this fallback is for development only.
+    jwt_secret: str = "dev-only-secret-change-me-in-the-env-file"
+    jwt_algorithm: str = "HS256"
+    # How long a login lasts before you must log in again: 8 hours (one work shift).
+    access_token_minutes: int = 8 * 60
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

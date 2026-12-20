@@ -92,6 +92,29 @@ The admin configures branches, membership plans and PT packages. Any logged-in u
 | `expiring_in_7_days` | active members whose membership ends in the next 7 days |
 | `high_risk_members` | active members the churn model marked "high" (0 until the churn model in M3) |
 
+## Import members
+
+Upload an Excel (`.xlsx`), PDF or Word (`.docx`) file with one members table. It works in 2 steps:
+
+1. `POST /members/import/preview` checks every row and shows the good rows and the bad rows with what is wrong. **Nothing is saved.**
+2. `POST /members/import` with the same file checks it again and saves **only the good rows**.
+
+The admin picks the branch (`branch_id`); a manager always imports into their own branch (another branch gives **403**).
+
+| Column | Needed? | Rule |
+|---|---|---|
+| Full name | yes | up to 100 characters |
+| Join date | yes | `2026-12-20`, `20/12/2026`, `20-12-2026` or a real Excel date |
+| Expiry date | yes | not before the join date |
+| Phone | no | 10 digits; `+91` in front is fine |
+| Email | no | a valid email |
+| Plan | no | the name of an active plan, e.g. `Quarterly` |
+| Last visit | no | a date |
+
+Header names match loosely (`Name`, `Mobile`, `Valid till` work too); other columns are ignored. A row is bad if its phone or email already belongs to a member of that branch, or appears earlier in the file. Limits: 5 MB and 5,000 rows per file.
+
+**Try it in `/docs`:** log in and click **Authorize**, open `POST /members/import/preview`, click **Try it out**, choose a file from `backend/samples/` and enter a `branch_id` (e.g. `2`). Each sample has 6 good rows and 4 bad rows. Then do the same with `POST /members/import` to save them. To remake the samples: `python samples/make_samples.py` from `backend/`.
+
 ## Run the tests
 
 The tests don't need Docker or a database.
@@ -130,16 +153,19 @@ GymPulse/
     │   ├── security.py     password hashing
     │   ├── auth.py         login, tokens, roles and the branch filter
     │   ├── members.py      GET /members (filtered by branch)
+    │   ├── member_import.py  member upload from Excel, PDF and Word
     │   ├── setup.py        admin setup: branches, plans, PT packages
     │   ├── dashboard.py    GET /dashboard/kpis: the 4 dashboard numbers
     │   └── seed.py         fills the database with sample data
+    ├── samples/            sample member files (.xlsx, .pdf, .docx) and the script that makes them
     └── tests/
         ├── test_health.py  tests for /health
         ├── test_models.py  checks all 9 tables are defined
         ├── test_seed.py    checks the sample data and that it's repeatable
         ├── test_auth.py    login, tokens and the branch filter
         ├── test_setup.py   setup API and who may change what
-        └── test_dashboard.py  dashboard numbers match the seed data
+        ├── test_dashboard.py  dashboard numbers match the seed data
+        └── test_import.py  member import: good rows saved, bad rows reported
 ```
 
 ## Roadmap

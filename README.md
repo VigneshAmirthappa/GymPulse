@@ -66,6 +66,21 @@ The admin sees every branch and can pick one with `?branch_id=`. A manager only 
 
 Set your own `JWT_SECRET` in `.env` (at least 32 random characters). It signs every token, so anyone who knows it could fake a login.
 
+## Set up the gym (admin)
+
+The admin configures branches, membership plans and PT packages. Any logged-in user can read the lists; only the admin can change them (managers get **403**).
+
+| What | Read | Add | Change | Remove |
+|---|---|---|---|---|
+| Branches | `GET /branches` | `POST /branches` | `PATCH /branches/{id}` | `DELETE /branches/{id}` |
+| Plans | `GET /plans` | `POST /plans` | `PATCH /plans/{id}` | `DELETE /plans/{id}` |
+| PT packages | `GET /pt-packages` | `POST /pt-packages` | `PATCH /pt-packages/{id}` | `DELETE /pt-packages/{id}` |
+
+- A gym has 1 to 20 branches. A branch can only be deleted while nothing uses it (no users, members, payments, targets or campaigns).
+- Removing a plan or PT package switches it off instead of deleting it, so old members and payments keep pointing to it. `GET /plans?include_inactive=true` shows switched-off ones; `PATCH` with `{"is_active": true}` switches one back on.
+- `PATCH` changes only the fields you send, e.g. `{"price": 2200}`.
+- Names must be unique: a duplicate gives **409**. Bad values (negative price, 0 months) give **422**.
+
 ## Run the tests
 
 The tests don't need Docker or a database.
@@ -104,12 +119,14 @@ GymPulse/
     │   ├── security.py     password hashing
     │   ├── auth.py         login, tokens, roles and the branch filter
     │   ├── members.py      GET /members (filtered by branch)
+    │   ├── setup.py        admin setup: branches, plans, PT packages
     │   └── seed.py         fills the database with sample data
     └── tests/
         ├── test_health.py  tests for /health
         ├── test_models.py  checks all 9 tables are defined
         ├── test_seed.py    checks the sample data and that it's repeatable
-        └── test_auth.py    login, tokens and the branch filter
+        ├── test_auth.py    login, tokens and the branch filter
+        └── test_setup.py   setup API and who may change what
 ```
 
 ## Roadmap

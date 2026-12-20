@@ -50,6 +50,22 @@ This empties every table first, so you can run it again at any time. Demo logins
 
 To stop everything, press `Ctrl+C`, then run `docker compose down`.
 
+## Log in
+
+The API uses login tokens (JWT). Log in once, then send the token with every request:
+
+1. Open http://localhost:8000/docs and try **POST /auth/login** with:
+   ```json
+   {"email": "admin@gympulse.example", "password": "demo1234"}
+   ```
+2. Copy the `access_token` from the answer.
+3. Click **Authorize** (top right), paste the token and click **Authorize**.
+4. Now try **GET /auth/me** (who am I?) and **GET /members**.
+
+The admin sees every branch and can pick one with `?branch_id=`. A manager only sees their own branch: asking for another one gives **403 Forbidden**. No token, or an expired one, gives **401 Unauthorized**. A token lasts 8 hours.
+
+Set your own `JWT_SECRET` in `.env` (at least 32 random characters). It signs every token, so anyone who knows it could fake a login.
+
 ## Run the tests
 
 The tests don't need Docker or a database.
@@ -83,14 +99,17 @@ GymPulse/
     ├── app/
     │   ├── main.py         FastAPI app and GET /health
     │   ├── config.py       reads settings from the environment or .env
-    │   ├── database.py     database connection and health check
+    │   ├── database.py     database connection, sessions and health check
     │   ├── models.py       the 9 database tables as Python classes
     │   ├── security.py     password hashing
+    │   ├── auth.py         login, tokens, roles and the branch filter
+    │   ├── members.py      GET /members (filtered by branch)
     │   └── seed.py         fills the database with sample data
     └── tests/
         ├── test_health.py  tests for /health
         ├── test_models.py  checks all 9 tables are defined
-        └── test_seed.py    checks the sample data and that it's repeatable
+        ├── test_seed.py    checks the sample data and that it's repeatable
+        └── test_auth.py    login, tokens and the branch filter
 ```
 
 ## Roadmap

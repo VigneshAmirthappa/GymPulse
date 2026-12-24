@@ -28,3 +28,5 @@ python-docx==1.1.2
 python-multipart==0.0.20
 # Churn model (issue #9): machine learning (joblib, which saves the model, comes with it)
 scikit-learn==1.6.1
+# Revenue forecast (issue #10): Holt-Winters exponential smoothing
+statsmodels==0.15.0

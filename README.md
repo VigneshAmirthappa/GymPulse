@@ -135,6 +135,29 @@ or as the admin, `POST /churn/retrain` in `/docs` (a manager gets **403**; too l
 
 How good is it? On the sample data its test AUC is about **0.61** (0.5 = coin toss), better than the best single clue (about 0.58). About half of the members it marks high really leave, against about a third of all members. Payments alone are weak clues; visit data would make it much better.
 
+## Revenue forecast
+
+`app/forecast.py` predicts how much money each branch, and the whole gym, will take in each of the next 3 months, with a low–high range that should hold the real amount about 8 times in 10. It adds up the **payments** into monthly totals (full months only) and uses **Holt-Winters** exponential smoothing, which counts recent months more than old ones and follows the trend.
+
+Holt-Winters was picked in a test: the models learned from older months and guessed the next 3 months they had not seen, twice. Lower "% off" (MAPE) is better:
+
+| Model | Whole gym, % off | Branches, % off |
+|---|---|---|
+| **Holt-Winters** | **17%** | **28%** |
+| Same month last year (the score to beat) | 33% | 32% |
+
+Linear regression (a trend line plus a January bump) was also tried, 23% and 34% off, and dropped. "Same month last year" stays in the test as the yardstick: Holt-Winters must keep beating it.
+
+Its own ranges were too narrow in that test, so they are widened by the amount the test showed was needed. Make the forecast after seeding, and again each month:
+
+```bash
+docker compose exec api python -m app.forecast
+```
+
+or as the admin, `POST /forecast/refresh` in `/docs` (a manager gets **403**; under 18 full months of payments gives **409**). It is saved in the `ml_models` volume. `GET /forecast/revenue` shows it: the admin gets the whole gym or one branch with `?branch_id=`; a manager always gets their own branch.
+
+With under 2 years of history, the forecast cannot learn the yearly pattern (like the January rush) yet, and small branches are harder to predict (about 30% off).
+
 ## Run the tests
 
 The tests don't need Docker or a database.
@@ -177,6 +200,7 @@ GymPulse/
     │   ├── setup.py        admin setup: branches, plans, PT packages
     │   ├── dashboard.py    GET /dashboard/kpis: the 4 dashboard numbers
     │   ├── churn.py        churn risk model: train, test, save, score, /churn API
+    │   ├── forecast.py     revenue forecast: monthly totals, model test, /forecast API
     │   └── seed.py         fills the database with sample data
     ├── samples/            sample member files (.xlsx, .pdf, .docx) and the script that makes them
     └── tests/
@@ -187,7 +211,8 @@ GymPulse/
         ├── test_setup.py   setup API and who may change what
         ├── test_dashboard.py  dashboard numbers match the seed data
         ├── test_import.py  member import: good rows saved, bad rows reported
-        └── test_churn.py   churn model: no leakage, labels, saving, scoring, /churn API
+        ├── test_churn.py   churn model: no leakage, labels, saving, scoring, /churn API
+        └── test_forecast.py  revenue forecast: totals, exams, scores, /forecast API
 ```
 
 ## Roadmap

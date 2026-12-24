@@ -146,7 +146,46 @@ def test_make_save_and_load(engine):
     loaded = forecast.load_forecast()
     assert loaded == made
     assert set(loaded["forecasts"]) == {"all", "1", "2", "3", "4", "5"}
-    assert [m["month"] for m in loaded["forecasts"]["all"]["months"]] == ["2026-12", "2027-01", "2027-02"]
+    assert [m["month"] for m in loaded["forecasts"]["all"]["months"]] == ["2026-12", "2027-01", "2027-02", "2027-03"]
+
+
+# --- Next quarter (for the target planner, issue #11) --------------------------------
+
+
+@pytest.mark.parametrize("today, start", [
+    (date(2026, 12, 18), "2027-01-01"),
+    (date(2026, 10, 1), "2027-01-01"),
+    (date(2027, 1, 1), "2027-04-01"),
+    (date(2027, 3, 31), "2027-04-01"),
+    (date(2027, 8, 15), "2027-10-01"),
+])
+def test_next_quarter_is_the_calendar_quarter_after_today(today, start):
+    assert forecast.next_quarter(today) == pd.Timestamp(start)
+
+
+@pytest.mark.parametrize("last_full_month, months", [
+    ("2026-11-01", 4),  # Dec, Jan, Feb, Mar
+    ("2026-10-01", 5),  # Nov ... Mar
+    ("2026-09-01", 6),  # Oct ... Mar (the most it can be)
+])
+def test_months_to_guess_reach_the_end_of_the_quarter(last_full_month, months):
+    assert forecast.months_until_quarter_end(pd.Timestamp(last_full_month), pd.Timestamp("2027-01-01")) == months
+
+
+def test_quarter_total_adds_up_its_3_months_only():
+    months = pd.date_range("2026-12-01", periods=4, freq="MS")
+    ahead = pd.DataFrame({"guess": [5, 10, 20, 30], "low": [4, 8, 16, 24], "high": [6, 12, 24, 36]}, index=months, dtype=float)
+    assert forecast.quarter_total(ahead, pd.Timestamp("2027-01-01")) == {"start": "2027-01", "guess": 60, "low": 48, "high": 72}
+
+
+def test_every_forecast_has_the_next_quarter_total(engine):
+    with Session(engine) as session:
+        made = forecast.make_forecast(session, TODAY)
+    for own in made["forecasts"].values():
+        quarter = [m for m in own["months"] if m["month"] in ("2027-01", "2027-02", "2027-03")]
+        assert own["next_quarter"]["start"] == "2027-01"
+        assert own["next_quarter"]["guess"] == pytest.approx(sum(m["guess"] for m in quarter), abs=1)
+        assert own["next_quarter"]["low"] <= own["next_quarter"]["guess"] <= own["next_quarter"]["high"]
 
 
 def test_too_little_history_is_refused():
@@ -198,11 +237,13 @@ def test_refresh_then_read_the_forecast(client, admin, manager):
     body = client.post("/forecast/refresh", headers=admin).json()
     assert body["model"] == "Holt-Winters"
     assert [row["model"] for row in body["scorecard"]][0] == "Holt-Winters"
-    assert len(body["whole_gym"]) == 3
+    assert len(body["whole_gym"]) == 4
+    assert body["whole_gym_next_quarter"]["start"] == "2027-01"
 
     gym = client.get("/forecast/revenue", headers=admin).json()
     assert gym["branch_id"] is None and gym["branch_name"] == forecast.ALL_BRANCHES
     assert gym["months"] == body["whole_gym"]
+    assert gym["next_quarter"] == body["whole_gym_next_quarter"]
 
     one = client.get(f"/forecast/revenue?branch_id={T_NAGAR}", headers=admin).json()
     assert one["branch_id"] == T_NAGAR and one["branch_name"] == "T. Nagar"

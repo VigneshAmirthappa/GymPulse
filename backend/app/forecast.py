@@ -44,8 +44,10 @@ worth using.
 
 Step 5 - the forecast in the app
 --------------------------------
-Holt-Winters learns from ALL full months and guesses the next 3, for every
-branch and the whole gym. Its own 80% ranges were too narrow in the exams (the
+Holt-Winters learns from ALL full months and guesses every month up to the
+end of the next calendar quarter (4 to 6 months ahead), for every branch and
+the whole gym. The 3 months of that quarter are also added up into one
+quarter total, which the target planner (issue #11) compares with the goal. Its own 80% ranges were too narrow in the exams (the
 real amount fell inside only about 6 times in 10), so they are widened by the
 amount the exams showed was needed. The result is saved as a small JSON file
 (in the ml_models Docker volume) and served by GET /forecast/revenue.
@@ -72,7 +74,7 @@ from app.models import Branch, Payment, User
 
 ALL_BRANCHES = "All branches"
 
-HORIZON = 3     # months to forecast
+HORIZON = 3     # months each exam guesses
 EXAMS = 2       # time exams, each hiding the next HORIZON months
 RANGE = 0.80    # a model's low-high range should hold the real amount 8 times in 10
 WINNER = "Holt-Winters"  # the model the app uses (won the exams in step 4)
@@ -243,23 +245,49 @@ def widen(guesses: pd.DataFrame, factor: float) -> pd.DataFrame:
     return wider.round(0)
 
 
+def next_quarter(today: date) -> pd.Timestamp:
+    """The first day of the calendar quarter after today's (Jan, Apr, Jul or Oct)."""
+    this_quarter = pd.Timestamp(today).to_period("Q").start_time
+    return this_quarter + pd.DateOffset(months=3)
+
+
+def months_until_quarter_end(last_full_month: pd.Timestamp, quarter: pd.Timestamp) -> int:
+    """How many months to guess, from the month after the last full one to the quarter's last month."""
+    last = quarter + pd.DateOffset(months=2)
+    return (last.year - last_full_month.year) * 12 + last.month - last_full_month.month
+
+
+def quarter_total(ahead: pd.DataFrame, quarter: pd.Timestamp) -> dict:
+    """The quarter's 3 months added up.
+
+    low and high are the monthly lows and highs added up. That is on the careful
+    (wide) side: it assumes a month that comes in low is followed by more low ones,
+    which is how trend forecasts tend to miss.
+    """
+    months = ahead.loc[quarter:quarter + pd.DateOffset(months=2)]
+    return {"start": quarter.strftime("%Y-%m"), **{key: round(float(months[key].sum()), 0) for key in ("guess", "low", "high")}}
+
+
 def make_forecast(session: Session, today: date) -> dict:
-    """Run the exams, then forecast the next HORIZON months for every branch and the whole gym."""
+    """Run the exams, then forecast every month to the end of the next quarter, for every branch and the whole gym."""
     table = monthly_revenue(session, today)
     if len(table) < MIN_MONTHS:
         raise NotEnoughHistory(f"Need at least {MIN_MONTHS} full months of payments, found {len(table)}")
     results = backtest(table)
     factor = range_factor(results)
     winner = results[results["model"] == WINNER]
+    quarter = next_quarter(today)
+    horizon = months_until_quarter_end(table.index[-1], quarter)
     ids = {branch.name: str(branch.id) for branch in session.scalars(select(Branch))}
     forecasts = {}
     for column in table.columns:
         own = winner[winner["branch"] == column]
-        ahead = widen(MODELS[WINNER](table[column]), factor)
+        ahead = widen(MODELS[WINNER](table[column], horizon), factor)
         forecasts["all" if column == ALL_BRANCHES else ids[column]] = {
             "branch_name": column,
             "test_mape": mape(own["real"], own["guess"]),
             "months": [{"month": month.strftime("%Y-%m"), **row} for month, row in ahead.to_dict("index").items()],
+            "next_quarter": quarter_total(ahead, quarter),
         }
     card = scorecard(results)
     return {
@@ -281,9 +309,15 @@ def save_forecast(forecast: dict, path: str | Path | None = None) -> Path:
 
 
 def load_forecast(path: str | Path | None = None) -> dict | None:
-    """The saved forecast, or None if none has been made yet."""
+    """The saved forecast, or None if none has been made yet.
+
+    A file saved before the quarter total was added also counts as none: it needs a refresh.
+    """
     path = Path(path or settings.forecast_path)
-    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    forecast = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    if forecast and all("next_quarter" in own for own in forecast["forecasts"].values()):
+        return forecast
+    return None
 
 
 # --- The API ----------------------------------------------------------------------
@@ -298,6 +332,13 @@ class MonthGuess(BaseModel):
     high: float   # ... 8 times in 10
 
 
+class QuarterTotal(BaseModel):
+    start: str    # first month of the quarter, e.g. 2027-01 for Jan-Mar
+    guess: float  # the 3 months' guesses added up
+    low: float    # the 3 lows added up (careful, wide)
+    high: float   # the 3 highs added up
+
+
 class RevenueForecast(BaseModel):
     branch_id: int | None  # None = the whole gym
     branch_name: str
@@ -307,6 +348,7 @@ class RevenueForecast(BaseModel):
     test_mape: float      # how far off it was in the exams, in %
     range_chance: float
     months: list[MonthGuess]
+    next_quarter: QuarterTotal
 
 
 class ModelScore(BaseModel):
@@ -326,6 +368,7 @@ class Refreshed(BaseModel):
     range_factor: float  # how much the ranges were widened
     scorecard: list[ModelScore]  # the exam results of every model, best first
     whole_gym: list[MonthGuess]
+    whole_gym_next_quarter: QuarterTotal
 
 
 @router.get("/revenue", response_model=RevenueForecast)
@@ -333,7 +376,8 @@ def revenue_forecast(
     branch_id: int | None = Query(None, description="Admin: pick a branch, or leave empty for the whole gym"),
     user: User = Depends(get_current_user),
 ) -> dict:
-    """Money expected in each of the next 3 months, with a low-high range. Managers see their own branch."""
+    """Money expected each month up to the end of next quarter, with a low-high range, plus the
+    quarter's total. Managers see their own branch."""
     branch = allowed_branch_id(user, branch_id)
     forecast = load_forecast()
     if forecast is None:
@@ -357,7 +401,8 @@ def refresh(
     except NotEnoughHistory as error:
         raise HTTPException(status.HTTP_409_CONFLICT, f"Not enough history to forecast yet: {error}")
     save_forecast(forecast)
-    return {**forecast, "whole_gym": forecast["forecasts"]["all"]["months"]}
+    gym = forecast["forecasts"]["all"]
+    return {**forecast, "whole_gym": gym["months"], "whole_gym_next_quarter": gym["next_quarter"]}
 
 
 def main() -> None:
@@ -375,6 +420,9 @@ def main() -> None:
     print("Whole gym, next months:")
     for month in forecast["forecasts"]["all"]["months"]:
         print(f"  {month['month']}: about Rs {month['guess']:,.0f} (likely {month['low']:,.0f} to {month['high']:,.0f})")
+    total = forecast["forecasts"]["all"]["next_quarter"]
+    print(f"Next quarter (from {total['start']}), whole gym: about Rs {total['guess']:,.0f} "
+          f"(likely {total['low']:,.0f} to {total['high']:,.0f})")
     print(f"Saved to {path}")
 
 

@@ -137,7 +137,7 @@ How good is it? On the sample data its test AUC is about **0.61** (0.5 = coin to
 
 ## Revenue forecast
 
-`app/forecast.py` predicts how much money each branch, and the whole gym, will take in each of the next 3 months, with a low–high range that should hold the real amount about 8 times in 10. It adds up the **payments** into monthly totals (full months only) and uses **Holt-Winters** exponential smoothing, which counts recent months more than old ones and follows the trend.
+`app/forecast.py` predicts how much money each branch, and the whole gym, will take each month up to the end of the next calendar quarter (4 to 6 months ahead), plus the total for that quarter, with a low–high range that should hold the real amount about 8 times in 10. It adds up the **payments** into monthly totals (full months only) and uses **Holt-Winters** exponential smoothing, which counts recent months more than old ones and follows the trend.
 
 Holt-Winters was picked in a test: the models learned from older months and guessed the next 3 months they had not seen, twice. Lower "% off" (MAPE) is better:
 
@@ -157,6 +157,27 @@ docker compose exec api python -m app.forecast
 or as the admin, `POST /forecast/refresh` in `/docs` (a manager gets **403**; under 18 full months of payments gives **409**). It is saved in the `ml_models` volume. `GET /forecast/revenue` shows it: the admin gets the whole gym or one branch with `?branch_id=`; a manager always gets their own branch.
 
 With under 2 years of history, the forecast cannot learn the yearly pattern (like the January rush) yet, and small branches are harder to predict (about 30% off).
+
+## Revenue target planner
+
+The admin sets a goal for a branch for the next calendar quarter. `app/planner.py` compares it with the forecast: either the branch is **on track**, or the planner shows the gap and a plan to close it. It is arithmetic on top of the forecast and the churn model, not a new model.
+
+| Way to earn more | What one is worth | The most there can be |
+|---|---|---|
+| `renewals`: save a member who may leave | average renewal payment | how many at-risk members renewing that quarter are expected to leave |
+| `new_members` | average first payment | no limit, so check the number is realistic |
+| `pt`: sell personal training | average PT payment | active members without PT |
+| `upgrades`: move to the next longer plan | the extra money inside the quarter | renewals not at risk where it brings in more |
+
+Averages come from the branch's last 12 months of payments. The plan starts with a mix of 40 / 30 / 15 / 15 % of the gap. When one way hits its limit, the others share the rest.
+
+Train the churn model and make the forecast first, then in `/docs`:
+
+- `PUT /targets` with `{"branch_id": 1, "target_amount": 1400000}` saves the goal (admin only; managers get **403**). Saving again replaces it.
+- `GET /targets/plan?branch_id=1` shows the gap and the plan. A manager always gets their own branch.
+- `GET /targets/plan?branch_id=1&renewals=70&new_members=30` tries another mix; shares left out count as 0.
+
+No goal or no forecast yet gives **404**. A forecast made for an older quarter gives **409**: run `POST /forecast/refresh`.
 
 ## Run the tests
 
@@ -201,6 +222,7 @@ GymPulse/
     │   ├── dashboard.py    GET /dashboard/kpis: the 4 dashboard numbers
     │   ├── churn.py        churn risk model: train, test, save, score, /churn API
     │   ├── forecast.py     revenue forecast: monthly totals, model test, /forecast API
+    │   ├── planner.py      revenue target planner: gap, plan, /targets API
     │   └── seed.py         fills the database with sample data
     ├── samples/            sample member files (.xlsx, .pdf, .docx) and the script that makes them
     └── tests/
@@ -212,7 +234,9 @@ GymPulse/
         ├── test_dashboard.py  dashboard numbers match the seed data
         ├── test_import.py  member import: good rows saved, bad rows reported
         ├── test_churn.py   churn model: no leakage, labels, saving, scoring, /churn API
-        └── test_forecast.py  revenue forecast: totals, exams, scores, /forecast API
+        ├── test_forecast.py  revenue forecast: totals, exams, scores, /forecast API
+        ├── test_planner.py  target planner: lever values, limits, closing the gap
+        └── test_targets_api.py  /targets API: goals, plans and who may do what
 ```
 
 ## Roadmap

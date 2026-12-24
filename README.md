@@ -226,11 +226,14 @@ GymPulse/
     │   │   ├── member_import.py  member upload from Excel, PDF and Word
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
-    │   └── ml/             predictions
-    │       ├── churn.py    churn risk model: train, test, save, score, /churn API
-    │       ├── forecast.py  revenue forecast: monthly totals, model test, /forecast API
-    │       └── planner.py  revenue target planner: gap, plan, /targets API
-    ├── samples/            sample member files (.xlsx, .pdf, .docx)
+    │   ├── ml/             predictions
+    │   │   ├── churn.py    churn risk model: train, test, save, score, /churn API
+    │   │   ├── forecast.py  revenue forecast: monthly totals, model test, /forecast API
+    │   │   └── planner.py  revenue target planner: gap, plan, /targets API
+    │   └── rag/            search in the gym rules
+    │       ├── chunk.py    reads the rules PDF and cuts it into chunks
+    │       └── store.py    saves the chunks in ChromaDB and searches them by meaning
+    ├── samples/            sample member files (.xlsx, .pdf, .docx) and the sample gym rules (.pdf)
     └── tests/
         ├── test_health.py  tests for /health
         ├── test_models.py  checks all 9 tables are defined
@@ -241,6 +244,8 @@ GymPulse/
         ├── test_import.py  member import: good rows saved, bad rows reported
         ├── test_churn.py   churn model: no leakage, labels, saving, scoring, /churn API
         ├── test_forecast.py  revenue forecast: totals, exams, scores, /forecast API
+        ├── test_chunk.py   gym rules PDF: chunks, headings and page numbers
+        ├── test_store.py   gym rules search: saving, finding by meaning, replacing old rules
         ├── test_planner.py  target planner: lever values, limits, closing the gap
         └── test_targets_api.py  /targets API: goals, plans and who may do what
 ```

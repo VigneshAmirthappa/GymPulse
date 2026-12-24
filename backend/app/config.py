@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     # Where the latest revenue forecast is saved (a JSON file), in the same volume.
     forecast_path: str = "ml_models/revenue_forecast.json"
 
+    # The folder where ChromaDB keeps the searchable gym rules. Also a volume in Docker.
+    chroma_path: str = "chroma_db"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

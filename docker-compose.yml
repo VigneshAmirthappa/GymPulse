@@ -32,6 +32,8 @@ services:
     volumes:
       # The trained churn model (python -m app.ml.churn) is saved here, so it survives rebuilds.
       - ml_models:/code/ml_models
+      # The searchable gym rules (ChromaDB) are saved here.
+      - chroma_db:/code/chroma_db
     depends_on:
       db:
         condition: service_healthy
@@ -39,3 +41,4 @@ services:
 volumes:
   db_data:
   ml_models:
+  chroma_db:

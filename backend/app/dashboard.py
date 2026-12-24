@@ -7,8 +7,8 @@ KPI = Key Performance Indicator, an "important number".
                        (memberships and PT together).
 - Expiring in 7 days:  active members whose membership ends between today and
                        7 days from now: the people to remind about renewing.
-- High-risk members:   members the churn model marked "high". The churn model
-                       comes in milestone M3, so until then this is 0.
+- High-risk members:   active members the churn model (app/churn.py) marked
+                       "high". 0 until the model has been trained once.
 
 The admin sees all branches or picks one; a manager always sees their own
 branch (the branch filter from app/auth.py).

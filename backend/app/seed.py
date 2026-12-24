@@ -84,12 +84,24 @@ def empty_all_tables(session: Session) -> None:
 def make_member(rng, branch, join, today, plans, weights, pt_packages):
     """Invent one member's whole history: renewals, PT and payments.
 
-    Each member gets a hidden 'keenness' score. Keen members visit often,
-    renew more and buy PT more; others drift away. This gives the churn
-    model (milestone M3) real patterns to learn from.
+    Each member gets a hidden 'keenness' score (0 = about to quit, 1 = loves
+    the gym). The churn model (milestone M3) never sees it; it has to spot it
+    from the clues it leaves in the payments, as in a real gym:
+
+    - keen members renew more often, and the more times someone has renewed,
+      the more likely they are to renew again (the first renewal is hardest);
+    - less keen members often renew late, after their plan has run out;
+    - keen members tend to move to longer plans, less keen ones to shorter;
+    - keen members buy personal training (PT) more often;
+    - January joiners ("New Year resolution") are a little less keen.
     """
     keenness = rng.random()
+    if join.month == 1:
+        keenness *= 0.8
     plan = rng.choices(plans, weights)[0]
+    if rng.random() < 0.4:  # people who mean it often pick a longer plan from day one
+        step = 1 if keenness > 0.6 else -1 if keenness < 0.4 else 0
+        plan = plans[min(max(plans.index(plan) + step, 0), len(plans) - 1)]
     first = rng.choice(FIRST_NAMES)
     last = rng.choice(LAST_NAMES)
     member = Member(
@@ -100,7 +112,7 @@ def make_member(rng, branch, join, today, plans, weights, pt_packages):
         join_date=join,
     )
 
-    start, pt_until, pt_package = join, None, None
+    start, pt_until, pt_package, renewals, downgraded = join, None, None, 0, False
     while True:
         end = add_months(start, plan.duration_months) - timedelta(days=1)
         member.payments.append(Payment(
@@ -118,11 +130,24 @@ def make_member(rng, branch, join, today, plans, weights, pt_packages):
             pt_until = paid_on + timedelta(days=60)
         if end >= today:
             break  # membership still running today
-        if rng.random() > 0.35 + 0.6 * keenness:
+        chance_to_renew = 0.30 + 0.6 * keenness + min(0.03 * renewals, 0.09)
+        if downgraded:
+            chance_to_renew -= 0.15  # moving to a shorter plan is a step towards the door
+        if rng.random() > chance_to_renew:
             break  # did not renew: the member left (churned)
-        start = end + timedelta(days=1)  # renewed: next period starts
-        if rng.random() < 0.15:
-            plan = rng.choices(plans, weights)[0]  # sometimes changes plan
+        # Renewed. Less keen members often pay late, after the plan ran out.
+        pays_late = rng.random() < 0.7 * (1 - keenness)
+        days_late = rng.randint(1, 5 + round(25 * (1 - keenness))) if pays_late else 0
+        start = end + timedelta(days=1 + days_late)
+        if start > today:
+            break  # would pay late, but that day hasn't come yet: lapsed for now
+        renewals += 1
+        downgraded = False
+        if rng.random() < 0.2:  # sometimes changes plan: keen up, others down
+            step = 1 if rng.random() < keenness else -1
+            new_plan = plans[min(max(plans.index(plan) + step, 0), len(plans) - 1)]
+            downgraded = new_plan.duration_months < plan.duration_months
+            plan = new_plan
 
     member.plan_id = plan.id
     member.expiry_date = end

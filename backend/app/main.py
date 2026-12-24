@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from app import auth, dashboard, member_import, members, setup
+from app import auth, churn, dashboard, member_import, members, setup
 from app.config import settings
 from app.database import check_database
 
@@ -11,6 +11,7 @@ app.include_router(members.router)
 app.include_router(member_import.router)
 app.include_router(setup.router)
 app.include_router(dashboard.router)
+app.include_router(churn.router)
 
 
 @app.get("/health")

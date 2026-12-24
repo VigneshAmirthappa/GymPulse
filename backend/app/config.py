@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     # How long a login lasts before you must log in again: 8 hours (one work shift).
     access_token_minutes: int = 8 * 60
 
+    # Where the trained churn model is saved (a joblib file). In Docker this
+    # folder is a volume, so the model survives rebuilds.
+    churn_model_path: str = "ml_models/churn_model.joblib"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

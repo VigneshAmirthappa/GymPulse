@@ -48,12 +48,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import allowed_branch_id, get_current_user, require_admin
-from app.dashboard import get_today
-from app.database import get_session
-from app.forecast import load_forecast, next_quarter
-from app.models import Branch, Member, Payment, Plan, PTPackage, RevenueTarget, User
-from app.seed import add_months
+from app.auth.auth import allowed_branch_id, get_current_user, require_admin
+from app.connection.database import get_session
+from app.helpers.dates import add_months
+from app.helpers.models import Branch, Member, Payment, Plan, PTPackage, RevenueTarget, User
+from app.management.dashboard import get_today
+from app.ml.forecast import load_forecast, next_quarter
 
 AT_RISK = ("medium", "high")
 

@@ -52,7 +52,7 @@ real amount fell inside only about 6 times in 10), so they are widened by the
 amount the exams showed was needed. The result is saved as a small JSON file
 (in the ml_models Docker volume) and served by GET /forecast/revenue.
 
-Run it with:   docker compose exec api python -m app.forecast
+Run it with:   docker compose exec api python -m app.ml.forecast
 or, as the admin, from the API:   POST /forecast/refresh
 """
 
@@ -66,11 +66,11 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import allowed_branch_id, get_current_user, require_admin
+from app.auth.auth import allowed_branch_id, get_current_user, require_admin
 from app.config import settings
-from app.dashboard import get_today
-from app.database import get_session
-from app.models import Branch, Payment, User
+from app.connection.database import get_session
+from app.helpers.models import Branch, Payment, User
+from app.management.dashboard import get_today
 
 ALL_BRANCHES = "All branches"
 
@@ -407,7 +407,7 @@ def refresh(
 
 def main() -> None:
     """Make the forecast, save it, and print what happened."""
-    from app.database import engine
+    from app.connection.database import engine
 
     today = date.today()
     with Session(engine) as session:

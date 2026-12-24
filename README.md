@@ -113,18 +113,18 @@ The admin picks the branch (`branch_id`); a manager always imports into their ow
 
 Header names match loosely (`Name`, `Mobile`, `Valid till` work too); other columns are ignored. A row is bad if its phone or email already belongs to a member of that branch, or appears earlier in the file. Limits: 5 MB and 5,000 rows per file.
 
-**Try it in `/docs`:** log in and click **Authorize**, open `POST /members/import/preview`, click **Try it out**, choose a file from `backend/samples/` and enter a `branch_id` (e.g. `2`). Each sample has 6 good rows and 4 bad rows. Then do the same with `POST /members/import` to save them. To remake the samples: `python samples/make_samples.py` from `backend/`.
+**Try it in `/docs`:** log in and click **Authorize**, open `POST /members/import/preview`, click **Try it out**, choose a file from `backend/samples/` and enter a `branch_id` (e.g. `2`). Each sample has 6 good rows and 4 bad rows. Then do the same with `POST /members/import` to save them.
 
 ## Churn risk
 
-"Churn" = a member's plan runs out and they don't renew. The churn model (`app/churn.py`) gives every active member a **chance of leaving** at their next renewal (`churn_score`, 0 to 1) and a label (`churn_risk`): **low** (under 0.35), **medium** (0.35 to 0.45) or **high** (0.45 and up).
+"Churn" = a member's plan runs out and they don't renew. The churn model (`app/ml/churn.py`) gives every active member a **chance of leaving** at their next renewal (`churn_score`, 0 to 1) and a label (`churn_risk`): **low** (under 0.35), **medium** (0.35 to 0.45) or **high** (0.45 and up).
 
 It learns only from **payments**, because the gym does not record visits. From every past moment a plan ended, it looks at 10 clues known at that moment, such as how long they have been a member, how many times they renewed, whether they paid late, whether they moved to a shorter plan, and whether they bought PT, and at what happened next: renewed or left.
 
 Train it (and score everyone) after seeding, and again whenever you want it to learn from new payments:
 
 ```bash
-docker compose exec api python -m app.churn
+docker compose exec api python -m app.ml.churn
 ```
 
 or as the admin, `POST /churn/retrain` in `/docs` (a manager gets **403**; too little history gives **409**). The model is saved in the `ml_models` Docker volume, so it survives rebuilds.
@@ -137,7 +137,7 @@ How good is it? On the sample data its test AUC is about **0.61** (0.5 = coin to
 
 ## Revenue forecast
 
-`app/forecast.py` predicts how much money each branch, and the whole gym, will take each month up to the end of the next calendar quarter (4 to 6 months ahead), plus the total for that quarter, with a low–high range that should hold the real amount about 8 times in 10. It adds up the **payments** into monthly totals (full months only) and uses **Holt-Winters** exponential smoothing, which counts recent months more than old ones and follows the trend.
+`app/ml/forecast.py` predicts how much money each branch, and the whole gym, will take each month up to the end of the next calendar quarter (4 to 6 months ahead), plus the total for that quarter, with a low–high range that should hold the real amount about 8 times in 10. It adds up the **payments** into monthly totals (full months only) and uses **Holt-Winters** exponential smoothing, which counts recent months more than old ones and follows the trend.
 
 Holt-Winters was picked in a test: the models learned from older months and guessed the next 3 months they had not seen, twice. Lower "% off" (MAPE) is better:
 
@@ -151,7 +151,7 @@ Linear regression (a trend line plus a January bump) was also tried, 23% and 34%
 Its own ranges were too narrow in that test, so they are widened by the amount the test showed was needed. Make the forecast after seeding, and again each month:
 
 ```bash
-docker compose exec api python -m app.forecast
+docker compose exec api python -m app.ml.forecast
 ```
 
 or as the admin, `POST /forecast/refresh` in `/docs` (a manager gets **403**; under 18 full months of payments gives **409**). It is saved in the `ml_models` volume. `GET /forecast/revenue` shows it: the admin gets the whole gym or one branch with `?branch_id=`; a manager always gets their own branch.
@@ -160,7 +160,7 @@ With under 2 years of history, the forecast cannot learn the yearly pattern (lik
 
 ## Revenue target planner
 
-The admin sets a goal for a branch for the next calendar quarter. `app/planner.py` compares it with the forecast: either the branch is **on track**, or the planner shows the gap and a plan to close it. It is arithmetic on top of the forecast and the churn model, not a new model.
+The admin sets a goal for a branch for the next calendar quarter. `app/ml/planner.py` compares it with the forecast: either the branch is **on track**, or the planner shows the gap and a plan to close it. It is arithmetic on top of the forecast and the churn model, not a new model.
 
 | Way to earn more | What one is worth | The most there can be |
 |---|---|---|
@@ -212,19 +212,25 @@ GymPulse/
     ├── app/
     │   ├── main.py         FastAPI app and GET /health
     │   ├── config.py       reads settings from the environment or .env
-    │   ├── database.py     database connection, sessions and health check
-    │   ├── models.py       the 9 database tables as Python classes
-    │   ├── security.py     password hashing
-    │   ├── auth.py         login, tokens, roles and the branch filter
-    │   ├── members.py      GET /members (filtered by branch)
-    │   ├── member_import.py  member upload from Excel, PDF and Word
-    │   ├── setup.py        admin setup: branches, plans, PT packages
-    │   ├── dashboard.py    GET /dashboard/kpis: the 4 dashboard numbers
-    │   ├── churn.py        churn risk model: train, test, save, score, /churn API
-    │   ├── forecast.py     revenue forecast: monthly totals, model test, /forecast API
-    │   ├── planner.py      revenue target planner: gap, plan, /targets API
-    │   └── seed.py         fills the database with sample data
-    ├── samples/            sample member files (.xlsx, .pdf, .docx) and the script that makes them
+    │   ├── seed.py         fills the database with sample data
+    │   ├── auth/           who you are and what you may see
+    │   │   ├── auth.py     login, tokens, roles and the branch filter
+    │   │   └── security.py  password hashing
+    │   ├── connection/     the link to the database
+    │   │   └── database.py  database connection, sessions and health check
+    │   ├── helpers/        shared by the other folders
+    │   │   ├── models.py   the 9 database tables as Python classes
+    │   │   └── dates.py    date helper: add months to a date
+    │   ├── management/     running the gym: members, setup and dashboard
+    │   │   ├── members.py  GET /members (filtered by branch)
+    │   │   ├── member_import.py  member upload from Excel, PDF and Word
+    │   │   ├── setup.py    admin setup: branches, plans, PT packages
+    │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
+    │   └── ml/             predictions
+    │       ├── churn.py    churn risk model: train, test, save, score, /churn API
+    │       ├── forecast.py  revenue forecast: monthly totals, model test, /forecast API
+    │       └── planner.py  revenue target planner: gap, plan, /targets API
+    ├── samples/            sample member files (.xlsx, .pdf, .docx)
     └── tests/
         ├── test_health.py  tests for /health
         ├── test_models.py  checks all 9 tables are defined

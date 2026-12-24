@@ -8,8 +8,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app import planner
-from app.models import Base, Branch, Member, Payment, Plan, PTPackage
+from app.helpers.models import Base, Branch, Member, Payment, Plan, PTPackage
+from app.ml import planner
 
 TODAY = date(2026, 12, 24)
 QUARTER = date(2027, 1, 1)

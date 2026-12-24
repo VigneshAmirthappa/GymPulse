@@ -21,10 +21,10 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.auth.security import verify_password
 from app.config import settings
-from app.database import get_session
-from app.models import User
-from app.security import verify_password
+from app.connection.database import get_session
+from app.helpers.models import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

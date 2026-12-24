@@ -39,7 +39,7 @@ joblib, like freezing the trained student so the app can wake it up in a
 second instead of teaching it again. Then every active member is scored on
 their current plan: churn_score (0 to 1) and churn_risk (low / medium / high).
 
-Run it with:   docker compose exec api python -m app.churn
+Run it with:   docker compose exec api python -m app.ml.churn
 or, as the admin, from the API:   POST /churn/retrain
 """
 
@@ -62,12 +62,12 @@ from sklearn.preprocessing import StandardScaler
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.auth import get_current_user, require_admin
+from app.auth.auth import get_current_user, require_admin
 from app.config import settings
-from app.dashboard import get_today
-from app.database import get_session
-from app.models import Member, Plan, User
-from app.seed import add_months
+from app.connection.database import get_session
+from app.helpers.dates import add_months
+from app.helpers.models import Member, Plan, User
+from app.management.dashboard import get_today
 
 log = logging.getLogger(__name__)
 
@@ -413,7 +413,7 @@ def saved_model(_: User = Depends(get_current_user)) -> dict:
 
 def main() -> None:
     """Train, test, save and score, printing what happened at each step."""
-    from app.database import engine
+    from app.connection.database import engine
 
     today = date.today()
     with Session(engine) as session:

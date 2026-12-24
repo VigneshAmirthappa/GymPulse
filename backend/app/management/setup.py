@@ -21,9 +21,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user, require_admin
-from app.database import get_session
-from app.models import Branch, Campaign, Member, Payment, Plan, PTPackage, RevenueTarget, User
+from app.auth.auth import get_current_user, require_admin
+from app.connection.database import get_session
+from app.helpers.models import Branch, Campaign, Member, Payment, Plan, PTPackage, RevenueTarget, User
 
 router = APIRouter(tags=["setup"])
 

@@ -33,11 +33,11 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth import allowed_branch_id, get_current_user
-from app.churn import score_new_members
-from app.dashboard import get_today
-from app.database import get_session
-from app.models import Branch, Member, Plan, User
+from app.auth.auth import allowed_branch_id, get_current_user
+from app.connection.database import get_session
+from app.helpers.models import Branch, Member, Plan, User
+from app.management.dashboard import get_today
+from app.ml.churn import score_new_members
 
 router = APIRouter(prefix="/members/import", tags=["members"])
 

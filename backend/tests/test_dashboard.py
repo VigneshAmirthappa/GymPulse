@@ -13,10 +13,10 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.dashboard import get_today
-from app.database import get_session
+from app.connection.database import get_session
+from app.helpers.models import Base, Member, Payment
 from app.main import app
-from app.models import Base, Member, Payment
+from app.management.dashboard import get_today
 from app.seed import DEMO_PASSWORD, seed
 
 TODAY = date(2026, 12, 18)  # fixed, so the numbers never change

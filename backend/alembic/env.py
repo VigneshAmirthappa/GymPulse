@@ -1,7 +1,7 @@
 """Alembic runs this file for every command (upgrade, downgrade, revision).
 
 It connects Alembic to our app: the database URL comes from app.config
-(so from DATABASE_URL), and the list of tables comes from app.models.
+(so from DATABASE_URL), and the list of tables comes from app.helpers.models.
 """
 
 from logging.config import fileConfig
@@ -10,7 +10,7 @@ from sqlalchemy import create_engine, pool
 
 from alembic import context
 from app.config import settings
-from app.models import Base
+from app.helpers.models import Base
 
 config = context.config
 

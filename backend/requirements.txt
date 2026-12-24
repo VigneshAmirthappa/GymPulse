@@ -1,14 +1,30 @@
+# Web framework: defines the API endpoints the frontend calls
 fastapi==0.115.6
+# Web server that runs the FastAPI app and listens for requests
 uvicorn[standard]==0.34.0
+# Reads settings (database URL, secret keys) from environment variables / .env
 pydantic-settings==2.7.1
+# Talks to the database using Python objects instead of raw SQL
 SQLAlchemy==2.0.36
+# Driver that connects Python to PostgreSQL
 psycopg[binary]==3.2.3
+# Applies database structure changes (migrations) step by step
 alembic==1.14.0
+# Hashes passwords so they are never stored as plain text
 bcrypt==4.2.1
+# Creates and checks login tokens (JWT)
 PyJWT==2.10.1
+
 # Member import (issue #7): read Excel, PDF and Word files, and receive uploads
+# Reads uploaded files into tables that are easy to work with
 pandas==2.2.3
+# Lets pandas read Excel (.xlsx) files
 openpyxl==3.1.5
+# Pulls text and tables out of PDF files
 pdfplumber==0.11.4
+# Reads Word (.docx) files
 python-docx==1.1.2
+# Lets FastAPI receive uploaded files from a form
 python-multipart==0.0.20
+# Churn model (issue #9): machine learning (joblib, which saves the model, comes with it)
+scikit-learn==1.6.1

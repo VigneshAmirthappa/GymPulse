@@ -34,6 +34,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import allowed_branch_id, get_current_user
+from app.churn import score_new_members
+from app.dashboard import get_today
 from app.database import get_session
 from app.models import Branch, Member, Plan, User
 
@@ -92,6 +94,7 @@ class Saved(BaseModel):
     branch_id: int
     file_name: str
     saved_count: int
+    scored_count: int  # saved members given a churn risk (0 until a churn model is trained)
     bad_count: int
     bad_rows: list[BadRow]
 
@@ -358,13 +361,14 @@ def save_import(
     branch_id: int | None = Form(None, description="Admin: the branch to import into. Managers: leave empty"),
     user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
+    today: date = Depends(get_today),
 ) -> Saved:
-    """Check the file again and save only the good rows."""
+    """Check the file again, save only the good rows, and give them a churn risk."""
     branch = branch_for_import(user, branch_id, session)
     name = file.filename or ""
     good, bad, _ = check_file(session, branch, name, read_upload(file))
     plan_ids = {p.name: p.id for p in session.scalars(select(Plan))}
-    session.add_all(
+    new_members = [
         Member(
             branch_id=branch,
             full_name=row.full_name,
@@ -376,8 +380,16 @@ def save_import(
             last_visit_date=row.last_visit_date,
         )
         for row in good
-    )
+    ]
+    session.add_all(new_members)
+    session.flush()  # give them ids, so the churn model can read them
+    scored = score_new_members(session, new_members, today)
     session.commit()
     return Saved(
-        branch_id=branch, file_name=name, saved_count=len(good), bad_count=len(bad), bad_rows=bad
+        branch_id=branch,
+        file_name=name,
+        saved_count=len(good),
+        scored_count=scored,
+        bad_count=len(bad),
+        bad_rows=bad,
     )

@@ -90,7 +90,7 @@ The admin configures branches, membership plans and PT packages. Any logged-in u
 | `active_members` | members whose membership has not ended (expiry date today or later) |
 | `revenue_this_month` | all payments from the 1st of this month up to today (memberships and PT) |
 | `expiring_in_7_days` | active members whose membership ends in the next 7 days |
-| `high_risk_members` | active members the churn model marked "high" (0 until the churn model in M3) |
+| `high_risk_members` | active members the churn model marked "high" (0 until the model is trained once, see [Churn risk](#churn-risk)) |
 
 ## Import members
 
@@ -114,6 +114,26 @@ The admin picks the branch (`branch_id`); a manager always imports into their ow
 Header names match loosely (`Name`, `Mobile`, `Valid till` work too); other columns are ignored. A row is bad if its phone or email already belongs to a member of that branch, or appears earlier in the file. Limits: 5 MB and 5,000 rows per file.
 
 **Try it in `/docs`:** log in and click **Authorize**, open `POST /members/import/preview`, click **Try it out**, choose a file from `backend/samples/` and enter a `branch_id` (e.g. `2`). Each sample has 6 good rows and 4 bad rows. Then do the same with `POST /members/import` to save them. To remake the samples: `python samples/make_samples.py` from `backend/`.
+
+## Churn risk
+
+"Churn" = a member's plan runs out and they don't renew. The churn model (`app/churn.py`) gives every active member a **chance of leaving** at their next renewal (`churn_score`, 0 to 1) and a label (`churn_risk`): **low** (under 0.35), **medium** (0.35 to 0.45) or **high** (0.45 and up).
+
+It learns only from **payments**, because the gym does not record visits. From every past moment a plan ended, it looks at 10 clues known at that moment, such as how long they have been a member, how many times they renewed, whether they paid late, whether they moved to a shorter plan, and whether they bought PT, and at what happened next: renewed or left.
+
+Train it (and score everyone) after seeding, and again whenever you want it to learn from new payments:
+
+```bash
+docker compose exec api python -m app.churn
+```
+
+or as the admin, `POST /churn/retrain` in `/docs` (a manager gets **403**; too little history gives **409**). The model is saved in the `ml_models` Docker volume, so it survives rebuilds.
+
+- `GET /churn/model` shows what it learned: the clue weights (+ = more risk), its test score and how many really left in each label.
+- `GET /members?risk=high` lists the high-risk members (for the admin, all branches or `?branch_id=`; for a manager, their own branch).
+- Members saved by the import are scored straight away once a model exists (`scored_count` in the answer).
+
+How good is it? On the sample data its test AUC is about **0.61** (0.5 = coin toss), better than the best single clue (about 0.58). About half of the members it marks high really leave, against about a third of all members. Payments alone are weak clues; visit data would make it much better.
 
 ## Run the tests
 
@@ -156,6 +176,7 @@ GymPulse/
     │   ├── member_import.py  member upload from Excel, PDF and Word
     │   ├── setup.py        admin setup: branches, plans, PT packages
     │   ├── dashboard.py    GET /dashboard/kpis: the 4 dashboard numbers
+    │   ├── churn.py        churn risk model: train, test, save, score, /churn API
     │   └── seed.py         fills the database with sample data
     ├── samples/            sample member files (.xlsx, .pdf, .docx) and the script that makes them
     └── tests/
@@ -165,7 +186,8 @@ GymPulse/
         ├── test_auth.py    login, tokens and the branch filter
         ├── test_setup.py   setup API and who may change what
         ├── test_dashboard.py  dashboard numbers match the seed data
-        └── test_import.py  member import: good rows saved, bad rows reported
+        ├── test_import.py  member import: good rows saved, bad rows reported
+        └── test_churn.py   churn model: no leakage, labels, saving, scoring, /churn API
 ```
 
 ## Roadmap

@@ -29,9 +29,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-in-the-env-file}
     ports:
       - "8000:8000"
+    volumes:
+      # The trained churn model (python -m app.churn) is saved here, so it survives rebuilds.
+      - ml_models:/code/ml_models
     depends_on:
       db:
         condition: service_healthy
 
 volumes:
   db_data:
+  ml_models:

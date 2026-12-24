@@ -1,9 +1,11 @@
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 
-from app import auth, churn, dashboard, forecast, member_import, members, planner, setup
+from app.auth import auth
 from app.config import settings
-from app.database import check_database
+from app.connection.database import check_database
+from app.management import dashboard, member_import, members, setup
+from app.ml import churn, forecast, planner
 
 app = FastAPI(title=settings.app_name)
 app.include_router(auth.router)

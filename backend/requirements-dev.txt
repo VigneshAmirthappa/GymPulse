@@ -4,5 +4,5 @@
 pytest==8.3.4
 # Lets tests send web requests to the API, like a browser would (e.g. log in and check the token)
 httpx==0.28.1
-# Creates PDF files from code: makes the sample members PDF in samples/ (make_samples.py)
+# Creates PDF files from code: the tests make small PDFs with it
 fpdf2==2.9.0

@@ -3,8 +3,8 @@ from datetime import date
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 
-from app.models import Base, Payment, User
-from app.security import verify_password
+from app.auth.security import verify_password
+from app.helpers.models import Base, Payment, User
 from app.seed import DEMO_PASSWORD, seed
 
 TODAY = date(2026, 12, 18)

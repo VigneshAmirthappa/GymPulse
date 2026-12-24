@@ -12,10 +12,10 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.auth import create_access_token
-from app.database import get_session
+from app.auth.auth import create_access_token
+from app.connection.database import get_session
+from app.helpers.models import Base, Branch, User
 from app.main import app
-from app.models import Base, Branch, User
 from app.seed import DEMO_PASSWORD, seed
 
 ADMIN = "admin@gympulse.example"

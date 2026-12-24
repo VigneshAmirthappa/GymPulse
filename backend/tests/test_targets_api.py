@@ -9,12 +9,12 @@ from sqlalchemy import create_engine, delete, func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app import churn, forecast
 from app.config import settings
-from app.dashboard import get_today
-from app.database import get_session
+from app.connection.database import get_session
+from app.helpers.models import Base, RevenueTarget
 from app.main import app
-from app.models import Base, RevenueTarget
+from app.management.dashboard import get_today
+from app.ml import churn, forecast
 from app.seed import DEMO_PASSWORD, seed
 
 TODAY = date(2026, 12, 18)

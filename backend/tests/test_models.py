@@ -1,6 +1,6 @@
 from sqlalchemy import create_engine, inspect
 
-from app.models import Base
+from app.helpers.models import Base
 
 EXPECTED_TABLES = {
     "users",

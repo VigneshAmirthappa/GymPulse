@@ -17,10 +17,10 @@ from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app import member_import
-from app.database import get_session
+from app.connection.database import get_session
+from app.helpers.models import Base, Member, Plan
 from app.main import app
-from app.models import Base, Member, Plan
+from app.management import member_import
 from app.seed import DEMO_PASSWORD, seed
 
 SAMPLES = Path(__file__).parent.parent / "samples"

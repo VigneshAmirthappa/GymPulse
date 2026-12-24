@@ -15,8 +15,9 @@ from decimal import Decimal
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.models import Base, Branch, Member, Payment, Plan, PTPackage, User
-from app.security import hash_password
+from app.auth.security import hash_password
+from app.helpers.dates import add_months
+from app.helpers.models import Base, Branch, Member, Payment, Plan, PTPackage, User
 
 # Every demo user logs in with this password.
 DEMO_PASSWORD = "demo1234"
@@ -61,13 +62,6 @@ LAST_NAMES = [
     "Iyer", "Kumar", "Krishnan", "Menon", "Nair", "Natarajan", "Pillai", "Raj",
     "Raman", "Rao", "Reddy", "Shankar", "Srinivasan", "Subramanian", "Venkatesh",
 ]
-
-
-def add_months(day: date, months: int) -> date:
-    """Same day of the month, `months` later (Jan 31 + 1 month = Feb 28)."""
-    month_index = day.month - 1 + months
-    year, month = day.year + month_index // 12, month_index % 12 + 1
-    return date(year, month, min(day.day, monthrange(year, month)[1]))
 
 
 def empty_all_tables(session: Session) -> None:
@@ -205,7 +199,7 @@ def seed(session: Session, today: date | None = None, joins_per_month: int = 12)
 
 
 def main() -> None:
-    from app.database import engine
+    from app.connection.database import engine
 
     with Session(engine) as session:
         counts = seed(session)

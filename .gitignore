@@ -11,5 +11,5 @@ venv/
 # Editor settings (personal)
 .vscode/
 
-# Trained ML models (made by python -m app.churn, not code)
+# Trained ML models (made by python -m app.ml.churn, not code)
 ml_models/

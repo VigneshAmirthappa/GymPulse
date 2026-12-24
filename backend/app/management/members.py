@@ -1,4 +1,4 @@
-"""Member endpoints. Every one goes through the branch filter in app/auth.py."""
+"""Member endpoints. Every one goes through the branch filter in app/auth/auth.py."""
 
 from datetime import date
 from typing import Literal
@@ -8,9 +8,9 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth import allowed_branch_id, get_current_user
-from app.database import get_session
-from app.models import Member, User
+from app.auth.auth import allowed_branch_id, get_current_user
+from app.connection.database import get_session
+from app.helpers.models import Member, User
 
 router = APIRouter(prefix="/members", tags=["members"])
 
@@ -27,7 +27,7 @@ class MemberOut(BaseModel):
     has_pt: bool
     last_visit_date: date | None
     churn_score: float | None  # chance of leaving at the next renewal, 0 to 1 (None = not scored)
-    churn_risk: str | None     # low / medium / high, from the churn model (app/churn.py)
+    churn_risk: str | None     # low / medium / high, from the churn model (app/ml/churn.py)
 
 
 @router.get("", response_model=list[MemberOut])

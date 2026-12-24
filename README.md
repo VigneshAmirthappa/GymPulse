@@ -179,6 +179,16 @@ Train the churn model and make the forecast first, then in `/docs`:
 
 No goal or no forecast yet gives **404**. A forecast made for an older quarter gives **409**: run `POST /forecast/refresh`.
 
+## Gym rules
+
+The admin uploads the gym rules as a PDF, and the app makes them searchable by meaning: "Can I pause my plan?" can find the rule about freezing a membership.
+
+The PDF is cut at its headings (`4. Freezing a membership`), and a section over 140 words is cut again. ChromaDB turns each piece into numbers that stand for its meaning, with its built-in MiniLM model, and saves it with its section and page.
+
+**Try it in `/docs`:** log in as the admin and click **Authorize**, open `POST /rules/upload`, click **Try it out** and choose `backend/samples/gym_rules.pdf`. The answer lists the sections it found.
+
+A new upload replaces the old rules. A manager gets **403**, a file over 5 MB gives **413**, and a file without readable text (like a scan) gives **422** and keeps the old rules.
+
 ## Run the tests
 
 The tests don't need Docker or a database.
@@ -232,7 +242,8 @@ GymPulse/
     │   │   └── planner.py  revenue target planner: gap, plan, /targets API
     │   └── rag/            search in the gym rules
     │       ├── chunk.py    reads the rules PDF and cuts it into chunks
-    │       └── store.py    saves the chunks in ChromaDB and searches them by meaning
+    │       ├── store.py    saves the chunks in ChromaDB and searches them by meaning
+    │       └── rules.py    POST /rules/upload: the admin uploads the rules PDF
     ├── samples/            sample member files (.xlsx, .pdf, .docx) and the sample gym rules (.pdf)
     └── tests/
         ├── test_health.py  tests for /health
@@ -246,6 +257,7 @@ GymPulse/
         ├── test_forecast.py  revenue forecast: totals, exams, scores, /forecast API
         ├── test_chunk.py   gym rules PDF: chunks, headings and page numbers
         ├── test_store.py   gym rules search: saving, finding by meaning, replacing old rules
+        ├── test_rules_api.py  /rules API: uploading the PDF, bad files, admin only
         ├── test_planner.py  target planner: lever values, limits, closing the gap
         └── test_targets_api.py  /targets API: goals, plans and who may do what
 ```

@@ -13,3 +13,6 @@ venv/
 
 # Trained ML models (made by python -m app.ml.churn, not code)
 ml_models/
+
+# The searchable gym rules (made by the app from the rules PDF)
+chroma_db/

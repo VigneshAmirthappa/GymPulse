@@ -30,3 +30,9 @@ python-multipart==0.0.20
 scikit-learn==1.6.1
 # Revenue forecast (issue #10): Holt-Winters exponential smoothing
 statsmodels==0.15.0
+# Gym rules search (issue #12): cuts the rules PDF into chunks, at its headings and by size
+langchain-text-splitters==1.2.0
+# Gym rules search (issue #12): stores the chunks and finds them by meaning. The MiniLM model comes with it
+chromadb==1.5.9
+# Used by ChromaDB to split text into words. Version 1.0 removed a function that chromadb 1.5.9 needs
+tokenizers==0.23.3

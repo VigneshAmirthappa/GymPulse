@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     # folder is a volume, so the model survives rebuilds.
     churn_model_path: str = "ml_models/churn_model.joblib"
 
+    # Where the latest revenue forecast is saved (a JSON file), in the same volume.
+    forecast_path: str = "ml_models/revenue_forecast.json"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

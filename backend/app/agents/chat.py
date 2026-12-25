@@ -1,13 +1,15 @@
-"""The chat API: POST /chat sends a message through the graph (issue #16)."""
+"""The chat API: POST /chat sends a message through the graph (issues #16 and #17)."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, StringConstraints
 
-from app.agents.graph import chat_graph
+from app.agents.data_agent import DataNotAvailable
+from app.agents.graph import ChatContext, chat_graph
 from app.agents.router import Path
-from app.auth.auth import get_current_user
+from app.auth.auth import bearer, get_current_user
 from app.rag.answer import NoRules, Source
 from app.rag.store import AINotAvailable
 
@@ -26,12 +28,17 @@ class ChatReply(BaseModel):
 
 
 @router.post("", response_model=ChatReply, dependencies=[Depends(get_current_user)])
-def chat(body: ChatMessage) -> ChatReply:
+async def chat(
+    body: ChatMessage, login: HTTPAuthorizationCredentials = Depends(bearer)
+) -> ChatReply:
     """Ask the assistant anything about the gym. The router picks the right path."""
     try:
-        result = chat_graph.invoke({"message": body.message})
+        # The data path uses the user's own token, so the tools show only what this user may see.
+        result = await chat_graph.ainvoke(
+            {"message": body.message}, context=ChatContext(token=login.credentials)
+        )
     except NoRules as error:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from None
-    except AINotAvailable as error:
+    except (AINotAvailable, DataNotAvailable) as error:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from None
     return ChatReply(path=result["path"], answer=result["answer"], sources=result.get("sources", []))

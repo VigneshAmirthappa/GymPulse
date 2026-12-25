@@ -1,11 +1,15 @@
 """Settings shared by every test file."""
 
 import re
+import threading
+import time
 from zlib import crc32
 
 import pytest
+import uvicorn
 
 from app.config import settings
+from app.main import app
 from app.rag import store
 
 
@@ -16,6 +20,25 @@ def saved_models_in_temp_folder(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "churn_model_path", str(tmp_path / "churn_model.joblib"))
     monkeypatch.setattr(settings, "forecast_path", str(tmp_path / "revenue_forecast.json"))
     monkeypatch.setattr(settings, "chroma_path", str(tmp_path / "chroma_db"))
+
+
+@pytest.fixture(scope="session")
+def running_app():
+    """Start the app on a free port and return its address.
+
+    It starts only once for the whole test run, because its MCP server cannot be started twice.
+    Each test file that uses it sets its own database (see url in test_mcp.py)."""
+    web_server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning"))  # 0 = any free port
+    thread = threading.Thread(target=web_server.run, daemon=True)
+    thread.start()
+    give_up_at = time.monotonic() + 20
+    while not web_server.started:
+        assert thread.is_alive() and time.monotonic() < give_up_at, "the app did not start"
+        time.sleep(0.05)
+    port = web_server.servers[0].sockets[0].getsockname()[1]
+    yield f"http://127.0.0.1:{port}"
+    web_server.should_exit = True
+    thread.join(timeout=10)
 
 
 def pretend_embeddings(texts):

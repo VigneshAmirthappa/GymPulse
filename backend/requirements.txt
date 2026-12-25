@@ -42,3 +42,5 @@ langchain-openai==1.8.11
 mcp==2.4.1
 # Assistant (issue #16): connects the steps, from the router to the right path
 langgraph==1.3.6
+# Shows the steps of the assistant on the LangSmith website (issue #18). Already comes with langgraph
+langsmith==0.18.3

@@ -1,9 +1,13 @@
 """Settings shared by every test file."""
 
+import os
 import re
 import threading
 import time
 from zlib import crc32
+
+# Never send test runs to LangSmith, also if it is turned on on this computer.
+os.environ["LANGSMITH_TRACING"] = "false"
 
 import pytest
 import uvicorn

@@ -266,6 +266,16 @@ To compare the real AI's answers with the numbers of the API (make the [forecast
 docker compose exec api python -m app.agents.check_data_agent
 ```
 
+## See every step in LangSmith
+
+[LangSmith](https://smith.langchain.com) is a website that shows what the assistant did for each message: the path it picked, the AI calls, the tool results, and how long each step took. LangGraph sends this by itself, so it only needs settings. The one addition is `@traceable` on `search_rules`, which shows the rules search as its own step. It is off by default. To turn it on:
+
+1. Make a free account and an API key at LangSmith.
+2. In `.env`, set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY=<your key>`. For an account in Europe, also set `LANGSMITH_ENDPOINT` (see `.env.example`).
+3. Run `docker compose up -d --build`, and ask the assistant something. The run is in the project `gympulse`, named **LangGraph**.
+
+**Privacy:** questions, answers and tool results are then sent to LangSmith. They can have member names, dates and payments.
+
 ## Run the tests
 
 The tests don't need Docker or a database.

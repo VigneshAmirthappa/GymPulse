@@ -15,6 +15,7 @@ from threading import Lock
 
 import chromadb
 from langchain_openai import OpenAIEmbeddings
+from langsmith import traceable
 from openai import OpenAIError
 
 from app.config import settings
@@ -83,7 +84,8 @@ def get_collection() -> chromadb.Collection:
     )
 
 
-def search_rules(question: str, how_many: int = 5) -> list[dict]:
+@traceable  # show the search as its own step in LangSmith
+def search_rules(question: str, top_k: int = 5) -> list[dict]:
     """The chunks that match the question best, best one first. Empty if there are no rules yet.
 
     We return 5 because the right chunk is not always the first one, but it is almost always in the top 5.
@@ -91,7 +93,7 @@ def search_rules(question: str, how_many: int = 5) -> list[dict]:
     collection = get_collection()
     if collection.count() == 0:
         return []
-    found = collection.query(query_embeddings=make_embeddings([question]), n_results=how_many)
+    found = collection.query(query_embeddings=make_embeddings([question]), n_results=top_k)
     return [
         {
             "text": text,

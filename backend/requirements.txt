@@ -32,7 +32,9 @@ scikit-learn==1.6.1
 statsmodels==0.15.0
 # Gym rules search (issue #12): cuts the rules PDF into chunks, at its headings and by size
 langchain-text-splitters==1.2.0
-# Gym rules search (issue #12): stores the chunks and finds them by meaning. The MiniLM model comes with it
+# Gym rules search (issue #12): stores the chunks and finds them by meaning
 chromadb==1.5.9
 # Used by ChromaDB to split text into words. Version 1.0 removed a function that chromadb 1.5.9 needs
 tokenizers==0.23.3
+# Rule answers (issue #13): the embeddings and the AI that writes the answer (OpenAI, or one that works the same way)
+langchain-openai==1.8.11

@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     # The folder where ChromaDB keeps the searchable gym rules. Also a volume in Docker.
     chroma_path: str = "chroma_db"
 
+    # The AI that writes the rule answers: OpenAI, or any service that works the same way.
+    # Put your key in .env, never in the code.
+    llm_model: str = "gpt-4.1-mini"
+    llm_api_key: str = ""
+    llm_base_url: str = "https://api.openai.com/v1"
+    # Turns the rules and the questions into numbers for the search. After a change: upload the PDF again.
+    embedding_model: str = "text-embedding-3-small"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

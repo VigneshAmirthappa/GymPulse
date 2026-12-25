@@ -372,16 +372,6 @@ def test_the_admin_must_pick_a_branch_for_a_plan(url, engine):
     assert "Pick a branch" in result.content[0].text
 
 
-@pytest.mark.parametrize(
-    "tool", ["get_expiring_members", "get_revenue", "forecast_revenue", "plan_revenue_target"]
-)
-def test_every_branch_tool_refuses_another_branch(url, engine, tool):
-    result = call_tool(url, token_for(engine, MANAGER), tool, {"branch_id": TAMBARAM})
-
-    assert result.is_error
-    assert "Managers can only see their own branch" in result.content[0].text
-
-
 # --- search_rules -----------------------------------------------------------
 
 
@@ -556,3 +546,78 @@ def test_a_manager_cannot_mark_a_campaign_of_another_branch(url, engine):
     assert result.is_error
     assert f"There is no campaign {campaign_id} that you can see" in result.content[0].text
     assert statuses(engine, campaign_id) == ("approved", ["approved"])
+
+
+# --- Every tool: role and branch checks (issue #15) -------------------------
+
+NO_BRANCH = "Managers can only see their own branch"
+
+# For each tool: how a manager of Anna Nagar could try to reach Tambaram, and the refusal.
+# Each function gets the database, and returns the arguments for the call.
+CROSS_BRANCH_CALLS = {
+    "get_branch_summary": (lambda engine: {"branch_id": TAMBARAM}, NO_BRANCH),
+    "get_expiring_members": (lambda engine: {"branch_id": TAMBARAM}, NO_BRANCH),
+    "get_member_profile": (
+        lambda engine: {"member_id": a_member_of(engine, TAMBARAM).id},
+        "There is no member",
+    ),
+    "get_revenue": (lambda engine: {"branch_id": TAMBARAM}, NO_BRANCH),
+    "forecast_revenue": (lambda engine: {"branch_id": TAMBARAM}, NO_BRANCH),
+    "plan_revenue_target": (lambda engine: {"branch_id": TAMBARAM}, NO_BRANCH),
+    "save_campaign_drafts": (
+        lambda engine: renewal(some_member_ids(engine, TAMBARAM), branch_id=TAMBARAM),
+        NO_BRANCH,
+    ),
+    "mark_campaign_sent": (
+        lambda engine: {"campaign_id": make_campaign(engine, "approved", ["approved"], branch_id=TAMBARAM)},
+        "There is no campaign",
+    ),
+}
+
+# The gym rules are the same for every branch, so there is nothing to refuse.
+SAME_FOR_EVERY_BRANCH = {"search_rules"}
+
+
+def all_tools(url, engine):
+    return use_client(url, token_for(engine, ADMIN), lambda client: client.list_tools()).tools
+
+
+def test_no_tool_is_forgotten(url, engine):
+    """A new tool fails here until it is added to one of the two lists above."""
+    assert {tool.name for tool in all_tools(url, engine)} == set(CROSS_BRANCH_CALLS) | SAME_FOR_EVERY_BRANCH
+
+
+@pytest.mark.parametrize("tool", CROSS_BRANCH_CALLS)
+def test_every_tool_refuses_another_branch(url, engine, tool):
+    make_arguments, reason = CROSS_BRANCH_CALLS[tool]
+    result = call_tool(url, token_for(engine, MANAGER), tool, make_arguments(engine))
+
+    assert result.is_error
+    assert result.structured_content is None  # no data comes along with the refusal
+    assert reason in result.content[0].text
+
+
+def test_the_ai_cannot_choose_a_user_or_role_in_any_tool(url, engine):
+    for tool in all_tools(url, engine):
+        inputs = set(tool.input_schema["properties"])
+        assert not inputs & {"user", "user_id", "email", "role", "token"}, tool.name
+
+
+def test_a_manager_who_moves_loses_the_old_branch_at_once(url, engine):
+    """The branch is read from the database on every call, so an old token does not keep old rights."""
+    token = token_for(engine, MANAGER)
+
+    def move_to(branch_id):
+        with Session(engine) as session:
+            session.scalars(select(User).where(User.email == MANAGER)).one().branch_id = branch_id
+            session.commit()
+
+    move_to(TAMBARAM)
+    try:
+        now = call_tool(url, token, "get_branch_summary")
+        old = call_tool(url, token, "get_branch_summary", {"branch_id": ANNA_NAGAR})
+    finally:
+        move_to(ANNA_NAGAR)
+
+    assert now.structured_content["branch_name"] == "Tambaram"
+    assert old.is_error

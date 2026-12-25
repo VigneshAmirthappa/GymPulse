@@ -40,3 +40,5 @@ tokenizers==0.23.3
 langchain-openai==1.8.11
 # MCP server (issue #14): lets AI agents call our tools
 mcp==2.4.1
+# Assistant (issue #16): connects the steps, from the router to the right path
+langgraph==1.3.6

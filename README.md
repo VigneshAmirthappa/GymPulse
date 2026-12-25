@@ -201,6 +201,27 @@ To check the real AI with 15 sample questions (12 from the rules, 3 that are not
 docker compose exec api python -m app.rag.check_answers
 ```
 
+## Tools for AI agents (MCP)
+
+MCP (Model Context Protocol) is a standard way to give tools to an AI. AI agents never touch the database: they connect to `http://localhost:8000/mcp` and can only call the tools there.
+
+| Tool | What it gives |
+|---|---|
+| `get_branch_summary` | the 4 [dashboard numbers](#dashboard-numbers) of one branch, or of all branches together (admin) |
+| `get_expiring_members` | members whose membership ends in the next 7 days (or another number of days), soonest first, at most 50 |
+| `get_member_profile` | one member: plan, dates, last visit, risk of leaving, last 5 payments. No phone or email |
+| `get_revenue` | money received between two dates; this month so far if no dates are given |
+| `forecast_revenue` | the saved [revenue forecast](#revenue-forecast) |
+| `plan_revenue_target` | the [target plan](#revenue-target-planner) of a branch: the gap, and how to close it |
+| `search_rules` | the 5 pieces of the gym rules closest to a question, with section and page |
+| `save_campaign_drafts` | saves messages the AI wrote for members of one branch, always as **draft** |
+| `mark_campaign_sent` | notes that a campaign was sent. It sends nothing itself, and refuses a campaign that a person has not approved |
+
+The first 7 tools only read. The last 2 change data, but no tool can approve a message: only a person can. There is no API or screen for approving yet, so for now `mark_campaign_sent` refuses every new campaign.
+
+- The agent sends the same login token as the API: `Authorization: Bearer <token>`. No token, or an expired one, gives **401**.
+- The role and branch come from that token, never from the AI. If a manager's agent asks for another branch, the tool refuses and says why.
+
 ## Run the tests
 
 The tests don't need Docker or a database.
@@ -248,6 +269,8 @@ GymPulse/
     │   │   ├── member_import.py  member upload from Excel, PDF and Word
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
+    │   ├── mcp_server/     tools for AI agents
+    │   │   └── server.py   the MCP server: login check and tools, at /mcp
     │   ├── ml/             predictions
     │   │   ├── churn.py    churn risk model: train, test, save, score, /churn API
     │   │   ├── forecast.py  revenue forecast: monthly totals, model test, /forecast API
@@ -273,6 +296,7 @@ GymPulse/
         ├── test_store.py   gym rules search: saving, finding by meaning, replacing old rules
         ├── test_rules_api.py  /rules API: uploading the PDF, bad files, admin only
         ├── test_answer.py  rule answers: sources, "not in the rules", no key (with a pretend AI)
+        ├── test_mcp.py     MCP server: login check, tools, branch filter (with a real MCP client)
         ├── test_planner.py  target planner: lever values, limits, closing the gap
         └── test_targets_api.py  /targets API: goals, plans and who may do what
 ```

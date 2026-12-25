@@ -38,3 +38,5 @@ chromadb==1.5.9
 tokenizers==0.23.3
 # Rule answers (issue #13): the embeddings and the AI that writes the answer (OpenAI, or one that works the same way)
 langchain-openai==1.8.11
+# MCP server (issue #14): lets AI agents call our tools
+mcp==2.4.1

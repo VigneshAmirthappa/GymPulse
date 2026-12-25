@@ -73,20 +73,13 @@ def unauthorized(detail: str) -> HTTPException:
     )
 
 
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-    session: Session = Depends(get_session),
-) -> User:
-    """Check the token on a request and return the logged-in user.
+def user_from_token(token: str, session: Session) -> User:
+    """Check a token and return its user, or raise 401.
 
-    Endpoints that need a login just add `user: User = Depends(get_current_user)`.
+    Used by the API (get_current_user below) and by the MCP server.
     """
-    if credentials is None:
-        raise unauthorized("Not logged in: send a token (POST /auth/login gives you one)")
     try:
-        claims = jwt.decode(
-            credentials.credentials, settings.jwt_secret, algorithms=[settings.jwt_algorithm]
-        )
+        claims = jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
     except jwt.ExpiredSignatureError:
         raise unauthorized("Your login has expired: log in again") from None
     except jwt.InvalidTokenError:
@@ -97,6 +90,19 @@ def get_current_user(
     if user is None or not user.is_active:
         raise unauthorized("This account no longer exists or is switched off")
     return user
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    session: Session = Depends(get_session),
+) -> User:
+    """Check the token on a request and return the logged-in user.
+
+    Endpoints that need a login just add `user: User = Depends(get_current_user)`.
+    """
+    if credentials is None:
+        raise unauthorized("Not logged in: send a token (POST /auth/login gives you one)")
+    return user_from_token(credentials.credentials, session)
 
 
 def require_admin(user: User = Depends(get_current_user)) -> User:

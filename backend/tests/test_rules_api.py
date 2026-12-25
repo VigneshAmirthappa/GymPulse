@@ -10,7 +10,8 @@ from app.auth.auth import get_current_user
 from app.helpers.models import User
 from app.main import app
 from app.management import member_import
-from app.rag.store import get_collection, search_rules
+from app.rag import store
+from app.rag.store import AINotAvailable, get_collection, search_rules
 
 SAMPLE_PDF = (Path(__file__).parent.parent / "samples" / "gym_rules.pdf").read_bytes()
 
@@ -44,8 +45,8 @@ def test_the_admin_uploads_the_rules_and_can_search_them(client):
     response = upload(client, SAMPLE_PDF)
     assert response.status_code == 201
     body = response.json()
-    assert body["chunks"] == get_collection().count() == 17
-    assert len(body["sections"]) == 14  # each heading once, also the one with 3 chunks
+    assert body["chunks"] == get_collection().count() == 15
+    assert len(body["sections"]) == 14  # each heading once
     assert body["sections"][3] == "4. Freezing a membership"
     assert search_rules("What shoes should I wear?")[0]["section"] == "9. Clothing and hygiene"
 
@@ -63,7 +64,7 @@ def test_a_bad_file_is_refused_and_the_old_rules_stay(client, bad_file):
     log_in_as("admin")
     upload(client, SAMPLE_PDF)
     assert upload(client, bad_file).status_code == 422
-    assert get_collection().count() == 17
+    assert get_collection().count() == 15
 
 
 def test_a_too_big_file_is_refused(client, monkeypatch):
@@ -71,6 +72,15 @@ def test_a_too_big_file_is_refused(client, monkeypatch):
     monkeypatch.setattr(member_import, "MAX_FILE_BYTES", 100)
     assert upload(client, SAMPLE_PDF).status_code == 413
     assert get_collection().count() == 0
+
+
+def test_no_api_key(client, monkeypatch):
+    def no_key(texts):
+        raise AINotAvailable("add LLM_API_KEY")
+
+    log_in_as("admin")
+    monkeypatch.setattr(store, "make_embeddings", no_key)
+    assert upload(client, SAMPLE_PDF).status_code == 503
 
 
 def test_a_manager_cannot_upload_rules(client):

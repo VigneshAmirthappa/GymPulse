@@ -183,11 +183,23 @@ No goal or no forecast yet gives **404**. A forecast made for an older quarter g
 
 The admin uploads the gym rules as a PDF, and the app makes them searchable by meaning: "Can I pause my plan?" can find the rule about freezing a membership.
 
-The PDF is cut at its headings (`4. Freezing a membership`), and a section over 140 words is cut again. ChromaDB turns each piece into numbers that stand for its meaning, with its built-in MiniLM model, and saves it with its section and page.
+The PDF is cut at its headings (`4. Freezing a membership`), and a section over 500 words is cut again. OpenAI's `text-embedding-3-small` turns each piece into numbers that stand for its meaning, and ChromaDB saves them with the text, section and page. This needs an API key: set `LLM_API_KEY` in `.env` (OpenAI, or a service that works the same way), then run `docker compose up -d --force-recreate api`.
 
 **Try it in `/docs`:** log in as the admin and click **Authorize**, open `POST /rules/upload`, click **Try it out** and choose `backend/samples/gym_rules.pdf`. The answer lists the sections it found.
 
 A new upload replaces the old rules. A manager gets **403**, a file over 5 MB gives **413**, and a file without readable text (like a scan) gives **422** and keeps the old rules.
+
+**Ask a question:** `POST /rules/ask` with `{"question": "Can I pause my plan?"}`, for anyone logged in. An AI writes a short answer from the rules only, and also understands typos ("cn i frze my membrship"). `sources` has the exact rules behind the answer, copied word for word from the PDF by our code, with their number, section and page. If the rules don't cover the question, it says so.
+
+The AI's own sentence can still be wrong now and then, so the exact rule is always there to check it.
+
+The question and the 5 closest pieces of the rules are sent to the AI service. No key gives **503**; no rules uploaded yet gives **404**. If you change `EMBEDDING_MODEL`, upload the PDF again.
+
+To check the real AI with 15 sample questions (12 from the rules, 3 that are not), upload the sample PDF and run:
+
+```bash
+docker compose exec api python -m app.rag.check_answers
+```
 
 ## Run the tests
 
@@ -243,7 +255,9 @@ GymPulse/
     │   └── rag/            search in the gym rules
     │       ├── chunk.py    reads the rules PDF and cuts it into chunks
     │       ├── store.py    saves the chunks in ChromaDB and searches them by meaning
-    │       └── rules.py    POST /rules/upload: the admin uploads the rules PDF
+    │       ├── answer.py   the AI answers a question, with the exact rules it used
+    │       ├── check_answers.py  asks the real AI 15 sample questions
+    │       └── rules.py    /rules API: upload the PDF, ask a question
     ├── samples/            sample member files (.xlsx, .pdf, .docx) and the sample gym rules (.pdf)
     └── tests/
         ├── test_health.py  tests for /health
@@ -258,6 +272,7 @@ GymPulse/
         ├── test_chunk.py   gym rules PDF: chunks, headings and page numbers
         ├── test_store.py   gym rules search: saving, finding by meaning, replacing old rules
         ├── test_rules_api.py  /rules API: uploading the PDF, bad files, admin only
+        ├── test_answer.py  rule answers: sources, "not in the rules", no key (with a pretend AI)
         ├── test_planner.py  target planner: lever values, limits, closing the gap
         └── test_targets_api.py  /targets API: goals, plans and who may do what
 ```

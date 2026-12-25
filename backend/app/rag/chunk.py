@@ -22,10 +22,11 @@ PAGE_NUMBER = re.compile(r"^(.*Page \d+ of \d+|Page \d+|\d+)$", re.MULTILINE)
 # Document chunking: cut at the headings. LangChain knows a heading by the "# " in front of it.
 document_splitter = MarkdownHeaderTextSplitter([("#", "section")], strip_headers=False)
 
-# Recursive chunking: cut a long section into pieces of up to 140 words. MiniLM, the model
-# that will read the chunks, ignores the end of a text that is much longer than that.
+# Recursive chunking: cut a long section into pieces of up to 500 words, so we do not send too
+# much text to the AI. In our test with long sections, 140 words missed more of the right rules,
+# and no limit sent twice as much text.
 recursive_splitter = RecursiveCharacterTextSplitter(
-    chunk_size=140,
+    chunk_size=500,
     chunk_overlap=50,  # repeat up to 50 words in the next piece, so related rules stay together
     length_function=lambda text: len(text.split()),  # count words, not letters
     separators=[r"\n(?=\d+\.\d+ )", r"\n", " "],  # cut before a rule ("5.4 ..."), else at a line, else at a word

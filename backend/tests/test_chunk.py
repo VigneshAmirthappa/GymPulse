@@ -10,7 +10,6 @@ from fpdf import FPDF
 from app.rag.chunk import UnreadableRules, read_pages, read_rules
 
 SAMPLE_PDF = (Path(__file__).parent.parent / "samples" / "gym_rules.pdf").read_bytes()
-REFUNDS = "5. Cancellation and refunds"  # the only section that is too long for one chunk
 
 
 @pytest.fixture(scope="module")
@@ -32,12 +31,10 @@ def make_pdf(*pages):
 # --- The sample rule book ----------------------------------------------------------
 
 
-def test_every_section_has_its_own_chunk_and_only_the_long_one_is_cut_again(chunks):
+def test_every_section_is_one_chunk(chunks):
     chunks_per_section = Counter(chunk.section for chunk in chunks if chunk.section)
     assert len(chunks_per_section) == 14
-    assert chunks_per_section["4. Freezing a membership"] == 1
-    assert chunks_per_section[REFUNDS] == 3
-    assert sum(chunks_per_section.values()) == 16  # 13 normal sections + 3 pieces
+    assert set(chunks_per_section.values()) == {1}  # no section is over 500 words
 
 
 def test_no_text_is_lost(chunks):
@@ -55,15 +52,8 @@ def test_every_chunk_starts_with_its_heading_and_no_rule_is_cut_in_half(chunks):
         assert chunk.text.endswith(".")
 
 
-def test_pieces_of_a_long_section_overlap(chunks):
-    first, second, third = [chunk.text for chunk in chunks if chunk.section == REFUNDS]
-    assert "\n5.3 " in first and "\n5.3 " in second
-    assert "\n5.5 " in second and "\n5.5 " in third
-
-
-def test_chunks_are_short_enough_and_have_no_page_numbers(chunks):
+def test_chunks_have_no_page_numbers(chunks):
     for chunk in chunks:
-        assert len(chunk.text.split()) <= 150
         assert "Page " not in chunk.text
 
 
@@ -72,6 +62,28 @@ def test_pages_are_right(chunks):
     assert pages["4. Freezing a membership"] == 1
     assert pages["7. Personal training"] == 2
     assert pages["12. Health and safety"] == 3
+
+
+# --- A section over 500 words ------------------------------------------------------
+
+
+def test_a_long_section_is_cut_again_between_its_rules():
+    # 60 rules of 13 words each = 780 words
+    rules = [f"1.{i} Guests must sign the form and stay with the member all day." for i in range(1, 61)]
+    chunks = read_rules(make_pdf(["1. Guests", *rules]))
+    assert len(chunks) == 2
+
+    rules_per_chunk = []
+    for chunk in chunks:
+        heading, *lines = chunk.text.splitlines()
+        assert heading == chunk.section == "1. Guests"  # the heading is repeated on each piece
+        assert len(chunk.text.split()) <= 510  # 500 words, plus the heading
+        assert set(lines) <= set(rules)  # no rule is cut in half
+        rules_per_chunk.append(set(lines))
+
+    first, second = rules_per_chunk
+    assert first | second == set(rules)  # no rule is lost
+    assert first & second  # the pieces overlap
 
 
 # --- Other PDFs --------------------------------------------------------------------
@@ -109,7 +121,7 @@ def test_a_pdf_without_headings_is_cut_by_size():
     assert len(chunks) > 1
     for chunk in chunks:
         assert chunk.section == ""
-        assert len(chunk.text.split()) <= 150
+        assert len(chunk.text.split()) <= 510
 
 
 @pytest.mark.parametrize("pdf_file", [b"not a pdf", b"", make_pdf([]), make_pdf(["Page 1 of 1"])])

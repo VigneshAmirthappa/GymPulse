@@ -1,29 +1,62 @@
 """Save the gym rules chunks in ChromaDB, and search them by meaning.
 
-An embedding is a list of 384 numbers that stands for the meaning of a text.
+An embedding is a list of numbers that stands for the meaning of a text.
 Texts with a similar meaning get similar numbers, so "Can I pause my plan?" finds
 the rule about freezing, even though the rule never says "pause my plan".
 
-ChromaDB makes the embeddings for us, with its built-in model: all-MiniLM-L6-v2.
+OpenAI makes the embeddings, with the model text-embedding-3-small (1,536 numbers for each text).
+It found the right rule more often than the free models we tried, above all in questions with typos.
 
 1. save_chunks   chunks -> embeddings -> ChromaDB
 2. search_rules  question -> embedding -> the chunks with the closest meaning
 """
 
+from threading import Lock
+
 import chromadb
-from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
+from langchain_openai import OpenAIEmbeddings
+from openai import OpenAIError
 
 from app.config import settings
 from app.rag.chunk import Chunk
 
+# ChromaDB crashes if two requests open it for the first time at the same moment, so they take turns.
+open_one_at_a_time = Lock()
+
+
+class AINotAvailable(Exception):
+    """The AI has no key, cannot be reached, or sent a reply we cannot use."""
+
+
+def make_embeddings(texts: list[str]) -> list[list[float]]:
+    """Turn each text into the numbers that stand for its meaning."""
+    if not settings.llm_api_key:
+        raise AINotAvailable("The AI is not set up yet: add LLM_API_KEY to the .env file")
+    model = OpenAIEmbeddings(
+        model=settings.embedding_model,
+        api_key=settings.llm_api_key,
+        base_url=settings.llm_base_url,
+        timeout=30,  # seconds
+        check_embedding_ctx_length=False,  # our texts are short, so no need to check their length
+    )
+    try:
+        return model.embed_documents(texts)
+    except OpenAIError as error:
+        raise AINotAvailable("The AI could not read the text. Check the LLM settings, or try again") from error
+
+
 def save_chunks(chunks: list[Chunk]) -> None:
     """Store the chunks of a new rules PDF. They replace the old rules."""
+    # First the embeddings: if the AI is not available, we stop here and the old rules stay.
+    embeddings = make_embeddings([chunk.text for chunk in chunks])
+
     collection = get_collection()
     new_ids = [str(number) for number in range(len(chunks))]  # "0", "1", "2", ...
 
     # Upsert = add, or overwrite if the id is already there.
     collection.upsert(
         ids=new_ids,
+        embeddings=embeddings,
         documents=[chunk.text for chunk in chunks],
         metadatas=[{"section": chunk.section, "page": chunk.page} for chunk in chunks],
     )
@@ -33,25 +66,32 @@ def save_chunks(chunks: list[Chunk]) -> None:
     if leftover_ids:
         collection.delete(ids=leftover_ids)
 
+
 def get_collection() -> chromadb.Collection:
     """Open the place where the rules are stored (like a table). Made on first use."""
-    client = chromadb.PersistentClient(
-        path=settings.chroma_path,
-        settings=chromadb.Settings(anonymized_telemetry=False),  # send no usage statistics
-    )
-    # "cosine" is the usual way to compare the meaning of two texts.
+    with open_one_at_a_time:
+        client = chromadb.PersistentClient(
+            path=settings.chroma_path,
+            settings=chromadb.Settings(anonymized_telemetry=False),  # send no usage statistics
+        )
     return client.get_or_create_collection(
-        "gym_rules",
-        embedding_function=DefaultEmbeddingFunction(),  # all-MiniLM-L6-v2: turns text into 384 numbers
+        # The numbers of two models cannot be mixed, so each model has its own collection.
+        f"gym_rules_{settings.embedding_model}",
+        embedding_function=None,  # we make the embeddings ourselves, in make_embeddings
+        # "cosine" is the usual way to compare the meaning of two texts.
         configuration={"hnsw": {"space": "cosine"}},
     )
+
 
 def search_rules(question: str, how_many: int = 5) -> list[dict]:
     """The chunks that match the question best, best one first. Empty if there are no rules yet.
 
     We return 5 because the right chunk is not always the first one, but it is almost always in the top 5.
     """
-    found = get_collection().query(query_texts=[question], n_results=how_many)
+    collection = get_collection()
+    if collection.count() == 0:
+        return []
+    found = collection.query(query_embeddings=make_embeddings([question]), n_results=how_many)
     return [
         {
             "text": text,

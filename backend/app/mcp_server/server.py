@@ -463,3 +463,90 @@ def mark_campaign_sent(campaign_id: int) -> SentCampaign:
         return SentCampaign(
             campaign_id=campaign_id, status="sent", sent_at=sent_at, messages_sent=len(to_send)
         )
+
+
+# --- Tool 10: the branches and their ids (issue #17) -------------------------
+
+
+class BranchInfo(BaseModel):
+    branch_id: int
+    branch_name: str
+
+
+@mcp.tool()
+def list_branches() -> list[BranchInfo]:
+    """List the branches this user may see, with the branch_id that the other tools need.
+
+    The admin gets every branch, a manager only their own.
+    """
+    with logged_in_user() as (user, session):
+        query = select(Branch).order_by(Branch.id)
+        if user.role != "admin":
+            query = query.where(Branch.id == user.branch_id)
+        return [BranchInfo(branch_id=branch.id, branch_name=branch.name) for branch in session.scalars(query)]
+
+
+# --- Tool 11: find members by name or risk (issue #17) -----------------------
+
+
+class FoundMember(BaseModel):
+    member_id: int
+    full_name: str
+    branch_name: str
+    is_active: bool  # the membership has not ended yet
+    expiry_date: date
+    churn_risk: str | None  # low, medium or high (None = not scored yet)
+
+
+class FoundMembers(BaseModel):
+    branch_name: str
+    total: int  # how many there are; can be more than the members listed
+    members: list[FoundMember]
+
+
+@mcp.tool()
+def find_members(
+    name: Annotated[str | None, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)] = None,
+    churn_risk: Literal["low", "medium", "high"] | None = None,
+    branch_id: int | None = None,
+) -> FoundMembers:
+    """Find members by name, by their risk of leaving, or both. Give at least one of the two.
+
+    name can be a part of the name; capital letters don't matter. A name alone also finds members
+    whose membership has ended. With churn_risk, only active members are listed, highest risk first.
+    At most 50 members are listed; `total` says how many there are.
+    Leave branch_id empty for all branches together (admin), or the manager's own branch.
+    """
+    with logged_in_user() as (user, session):
+        allowed_id, branch_name = find_branch(user, branch_id, session)
+        if name is None and churn_risk is None:
+            raise ToolError("Give a name, a churn_risk, or both")
+        today = get_today()
+
+        conditions = []
+        order = [Member.full_name, Member.id]
+        if name is not None:
+            # autoescape: a % or _ in the name is a normal character, not "match anything"
+            conditions.append(Member.full_name.icontains(name, autoescape=True))
+        if churn_risk is not None:
+            # The same members as high_risk_members on the dashboard: active ones only
+            conditions += [Member.churn_risk == churn_risk, Member.expiry_date >= today]
+            order = [Member.churn_score.desc(), Member.id]
+
+        query = select(Member).where(*conditions).order_by(*order).limit(MOST_MEMBERS)
+        if allowed_id is not None:
+            query = query.where(Member.branch_id == allowed_id)
+
+        members = [
+            FoundMember(
+                member_id=member.id,
+                full_name=member.full_name,
+                branch_name=member.branch.name,
+                is_active=member.expiry_date >= today,
+                expiry_date=member.expiry_date,
+                churn_risk=member.churn_risk,
+            )
+            for member in session.scalars(query)
+        ]
+        total = count_members(session, allowed_id, *conditions)
+        return FoundMembers(branch_name=branch_name, total=total, members=members)

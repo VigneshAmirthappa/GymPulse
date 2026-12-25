@@ -213,11 +213,13 @@ MCP (Model Context Protocol) is a standard way to give tools to an AI. AI agents
 | `get_revenue` | money received between two dates; this month so far if no dates are given |
 | `forecast_revenue` | the saved [revenue forecast](#revenue-forecast) |
 | `plan_revenue_target` | the [target plan](#revenue-target-planner) of a branch: the gap, and how to close it |
+| `find_members` | members by a part of their name, or by risk of leaving (low, medium, high), at most 50 |
+| `list_branches` | the branches the user may see, with the ids that the other tools need |
 | `search_rules` | the 5 pieces of the gym rules closest to a question, with section and page |
 | `save_campaign_drafts` | saves messages the AI wrote for members of one branch, always as **draft** |
 | `mark_campaign_sent` | notes that a campaign was sent. It sends nothing itself, and refuses a campaign that a person has not approved |
 
-The first 7 tools only read. The last 2 change data, but no tool can approve a message: only a person can. There is no API or screen for approving yet, so for now `mark_campaign_sent` refuses every new campaign.
+The first 9 tools only read. The last 2 change data, but no tool can approve a message: only a person can. There is no API or screen for approving yet, so for now `mark_campaign_sent` refuses every new campaign.
 
 - The agent sends the same login token as the API: `Authorization: Bearer <token>`. No token, or an expired one, gives **401**.
 - The role and branch come from that token, never from the AI. If a manager's agent asks for another branch, the tool refuses and says why.
@@ -229,7 +231,7 @@ The first 7 tools only read. The last 2 change data, but no tool can approve a m
 | Path | For example | What happens |
 |---|---|---|
 | `rules` | "Can I pause my plan?" | the same answer as `POST /rules/ask`, with the exact rules in `sources` |
-| `data` | "How much did we earn this month?" | not ready yet (issue #17) |
+| `data` | "How much did we earn this month?" | the **data agent** looks it up with the MCP tools and explains it |
 | `campaign` | "Write renewal messages for members ending this week" | not ready yet (issue #19) |
 | `off_topic` | "What is the capital of France?" | a polite refusal |
 
@@ -239,6 +241,29 @@ To check the real AI with 25 sample messages, some misspelled or tricky:
 
 ```bash
 docker compose exec api python -m app.agents.check_router
+```
+
+### Data agent
+
+The AI does not know the gym's numbers. It has to ask the [MCP tools](#tools-for-ai-agents-mcp), and may ask again until it knows enough (at most 6 AI calls per question):
+
+```
+question -> data (AI) <-> data_tools (MCP tools)
+                 |
+                 +-> answer
+```
+
+- **Numbers come from the tools.** The AI must use a tool before it may answer, and is told to copy the numbers and not to calculate. An AI can still make a mistake, so check a number before you make a big decision with it.
+- **The branch filter still works.** The tools get the user's own login token, so a manager only gets their own branch.
+- **It only reads.** The two tools that change campaigns are not given to it.
+- **Privacy:** the tool results are sent to the AI service. They can have member names, dates and payments, but no phone numbers or emails.
+
+If the tools cannot be reached, the answer is **503**. The address is `http://localhost:8000/mcp`; set `MCP_URL` if your API runs on another port.
+
+To compare the real AI's answers with the numbers of the API (make the [forecast](#revenue-forecast) first):
+
+```bash
+docker compose exec api python -m app.agents.check_data_agent
 ```
 
 ## Run the tests
@@ -290,9 +315,11 @@ GymPulse/
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
     │   ├── agents/         the assistant
     │   │   ├── router.py   the AI picks 1 of 4 paths for a message
+    │   │   ├── data_agent.py  the AI that looks up numbers with the MCP tools
     │   │   ├── graph.py    the LangGraph graph: which step runs after which
     │   │   ├── chat.py     POST /chat
-    │   │   └── check_router.py  checks the real AI with 25 sample messages
+    │   │   ├── check_router.py  checks the real AI with 25 sample messages
+    │   │   └── check_data_agent.py  compares the real AI's answers with the API's numbers
     │   ├── mcp_server/     tools for AI agents
     │   │   └── server.py   the MCP server: login check and tools, at /mcp
     │   ├── ml/             predictions
@@ -322,6 +349,7 @@ GymPulse/
         ├── test_answer.py  rule answers: sources, "not in the rules", no key (with a pretend AI)
         ├── test_mcp.py     MCP server: login check, tools, branch filter (with a real MCP client)
         ├── test_chat.py    router, graph and POST /chat (with a pretend AI)
+        ├── test_data_agent.py  the data agent with the real MCP tools (and a pretend AI)
         ├── test_planner.py  target planner: lever values, limits, closing the gap
         └── test_targets_api.py  /targets API: goals, plans and who may do what
 ```

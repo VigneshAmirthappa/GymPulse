@@ -1,4 +1,7 @@
-"""The router, the graph and POST /chat (issue #16). A pretend AI is used, so no key and no internet are needed."""
+"""The router, the graph and POST /chat (issue #16). The data path is in test_data_agent.py.
+
+A pretend AI is used, so no key and no internet are needed.
+"""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,7 +24,7 @@ FREEZE_RULE = Source(rule="4.1", section="4. Freezing", page=1, text="4.1 Freezi
 @pytest.fixture
 def client():
     app.dependency_overrides[get_current_user] = lambda: User(role="manager")
-    yield TestClient(app)
+    yield TestClient(app, headers={"Authorization": "Bearer test-token"})
     app.dependency_overrides.clear()
 
 
@@ -52,7 +55,6 @@ def say(client, message="Hello"):
 
 
 @pytest.mark.parametrize("path, text", [
-    ("data", graph.DATA_NOT_READY),
     ("campaign", graph.CAMPAIGN_NOT_READY),
     ("off_topic", graph.OFF_TOPIC),
 ])

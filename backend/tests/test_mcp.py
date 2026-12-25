@@ -5,15 +5,12 @@ the way an AI agent does. The database is a throwaway one, filled by the seed.
 """
 
 import asyncio
-import threading
-import time
 from datetime import date, timedelta
 from decimal import Decimal
 
 import httpx
 import httpx2  # the MCP client's own version of httpx; comes with mcp
 import pytest
-import uvicorn
 from mcp import Client
 from mcp.client.streamable_http import streamable_http_client
 from sqlalchemy import create_engine, func, select
@@ -50,8 +47,8 @@ def engine():
 
 
 @pytest.fixture(scope="module")
-def url(engine):
-    """Start the app on a free port and return its address."""
+def url(engine, running_app):
+    """Let the running app use the throwaway database, and return its address."""
 
     def test_session():
         with Session(engine) as session:
@@ -60,21 +57,11 @@ def url(engine):
     app.dependency_overrides[get_session] = test_session
     app.dependency_overrides[get_today] = lambda: TODAY
 
-    web_server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning"))  # 0 = any free port
-    thread = threading.Thread(target=web_server.run, daemon=True)
     with pytest.MonkeyPatch.context() as patch:
         # The MCP tools don't use Depends, so their database and date are swapped here.
         patch.setattr(server, "engine", engine)
         patch.setattr(server, "get_today", lambda: TODAY)
-        thread.start()
-        give_up_at = time.monotonic() + 20
-        while not web_server.started:
-            assert thread.is_alive() and time.monotonic() < give_up_at, "the app did not start"
-            time.sleep(0.05)
-        port = web_server.servers[0].sockets[0].getsockname()[1]
-        yield f"http://127.0.0.1:{port}"
-        web_server.should_exit = True
-        thread.join(timeout=10)
+        yield running_app
     app.dependency_overrides.clear()
 
 
@@ -211,6 +198,8 @@ def test_the_ai_sees_all_the_tools(url, engine):
         "search_rules",
         "save_campaign_drafts",
         "mark_campaign_sent",
+        "list_branches",
+        "find_members",
     }
 
 
@@ -548,6 +537,69 @@ def test_a_manager_cannot_mark_a_campaign_of_another_branch(url, engine):
     assert statuses(engine, campaign_id) == ("approved", ["approved"])
 
 
+# --- find_members (issue #17) -----------------------------------------------
+
+
+def find(url, engine, email=ADMIN, **arguments):
+    result = call_tool(url, token_for(engine, email), "find_members", arguments)
+    assert not result.is_error, result.content[0].text
+    return result.structured_content
+
+
+def test_find_members_by_a_part_of_the_name(url, engine):
+    with Session(engine) as session:
+        first_name = session.scalars(select(Member.full_name)).first().split()[0]
+        expected = set(session.scalars(select(Member.id).where(Member.full_name.contains(first_name))))
+
+    found = find(url, engine, name=f"  {first_name.upper()} ")
+    assert found["total"] == len(expected)
+    assert len(found["members"]) == min(len(expected), 50)
+    assert {member["member_id"] for member in found["members"]} <= expected
+    assert "phone" not in found["members"][0] and "email" not in found["members"][0]
+
+
+def test_a_manager_only_finds_members_of_their_own_branch(url, engine):
+    with Session(engine) as session:
+        names = session.scalars(select(Member.full_name).where(Member.branch_id == TAMBARAM)).all()
+    for name in set(names[:5]):
+        assert all(m["branch_name"] == "Anna Nagar" for m in find(url, engine, MANAGER, name=name)["members"])
+
+
+def test_high_risk_members_are_the_same_as_on_the_dashboard(url, engine):
+    with Session(engine) as session:
+        active = session.scalars(select(Member).where(Member.expiry_date >= TODAY).limit(3)).all()
+        ended = session.scalars(select(Member).where(Member.expiry_date < TODAY)).first()
+        before = {member.id: (member.churn_risk, member.churn_score) for member in [*active, ended]}
+        for member, score in zip([*active, ended], [0.7, 0.9, 0.8, 0.99]):
+            member.churn_risk, member.churn_score = "high", score
+        in_order = [active[1].id, active[2].id, active[0].id]
+        ended_id = ended.id
+        session.commit()
+    try:
+        found = find(url, engine, churn_risk="high")
+        summary = call_tool(url, token_for(engine, ADMIN), "get_branch_summary").structured_content
+    finally:  # the other tests use the same database
+        with Session(engine) as session:
+            for member_id, (risk, score) in before.items():
+                member = session.get(Member, member_id)
+                member.churn_risk, member.churn_score = risk, score
+            session.commit()
+
+    ids = [member["member_id"] for member in found["members"]]
+    assert found["total"] == summary["high_risk_members"]
+    assert [member_id for member_id in ids if member_id in in_order] == in_order  # highest risk first
+    assert ended_id not in ids
+
+
+def test_a_percent_sign_does_not_find_everyone(url, engine):
+    assert find(url, engine, name="%%")["total"] == 0
+
+
+@pytest.mark.parametrize("arguments", [{}, {"name": " "}, {"churn_risk": "extreme"}])
+def test_find_members_needs_a_real_search(url, engine, arguments):
+    assert call_tool(url, token_for(engine, ADMIN), "find_members", arguments).is_error
+
+
 # --- Every tool: role and branch checks (issue #15) -------------------------
 
 NO_BRANCH = "Managers can only see their own branch"
@@ -557,6 +609,7 @@ NO_BRANCH = "Managers can only see their own branch"
 CROSS_BRANCH_CALLS = {
     "get_branch_summary": (lambda engine: {"branch_id": TAMBARAM}, NO_BRANCH),
     "get_expiring_members": (lambda engine: {"branch_id": TAMBARAM}, NO_BRANCH),
+    "find_members": (lambda engine: {"name": "an", "branch_id": TAMBARAM}, NO_BRANCH),
     "get_member_profile": (
         lambda engine: {"member_id": a_member_of(engine, TAMBARAM).id},
         "There is no member",
@@ -577,14 +630,27 @@ CROSS_BRANCH_CALLS = {
 # The gym rules are the same for every branch, so there is nothing to refuse.
 SAME_FOR_EVERY_BRANCH = {"search_rules"}
 
+# These tools have no branch to ask for: they always use the user's own. Tested on their own.
+NOTHING_TO_ASK = {"list_branches"}
+
 
 def all_tools(url, engine):
     return use_client(url, token_for(engine, ADMIN), lambda client: client.list_tools()).tools
 
 
 def test_no_tool_is_forgotten(url, engine):
-    """A new tool fails here until it is added to one of the two lists above."""
-    assert {tool.name for tool in all_tools(url, engine)} == set(CROSS_BRANCH_CALLS) | SAME_FOR_EVERY_BRANCH
+    """A new tool fails here until it is added to one of the three lists above."""
+    known = set(CROSS_BRANCH_CALLS) | SAME_FOR_EVERY_BRANCH | NOTHING_TO_ASK
+    assert {tool.name for tool in all_tools(url, engine)} == known
+
+
+def test_list_branches_shows_a_manager_only_their_own(url, engine):
+    def branch_names(email):
+        result = call_tool(url, token_for(engine, email), "list_branches")
+        return [branch["branch_name"] for branch in result.structured_content["result"]]
+
+    assert branch_names(ADMIN) == ["Anna Nagar", "T. Nagar", "Velachery", "Adyar", "Tambaram"]
+    assert branch_names(MANAGER) == ["Anna Nagar"]
 
 
 @pytest.mark.parametrize("tool", CROSS_BRANCH_CALLS)

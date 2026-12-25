@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     # Turns the rules and the questions into numbers for the search. After a change: upload the PDF again.
     embedding_model: str = "text-embedding-3-small"
 
+    # Where the assistant finds the gym's tools: the MCP server inside this same API.
+    mcp_url: str = "http://localhost:8000/mcp"
+
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
 

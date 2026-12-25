@@ -222,6 +222,25 @@ The first 7 tools only read. The last 2 change data, but no tool can approve a m
 - The agent sends the same login token as the API: `Authorization: Bearer <token>`. No token, or an expired one, gives **401**.
 - The role and branch come from that token, never from the AI. If a manager's agent asks for another branch, the tool refuses and says why.
 
+## Assistant (LangGraph)
+
+`POST /chat` with `{"message": "Can I pause my plan?"}`, for anyone logged in. One AI call, the **router**, picks 1 of 4 paths. LangGraph then runs that path:
+
+| Path | For example | What happens |
+|---|---|---|
+| `rules` | "Can I pause my plan?" | the same answer as `POST /rules/ask`, with the exact rules in `sources` |
+| `data` | "How much did we earn this month?" | not ready yet (issue #17) |
+| `campaign` | "Write renewal messages for members ending this week" | not ready yet (issue #19) |
+| `off_topic` | "What is the capital of France?" | a polite refusal |
+
+The AI fills in a form that only allows these 4 paths, so it cannot invent another one. The reply says which path was taken. The message is sent to the AI service. No key gives **503**; a question about the rules before a PDF is uploaded gives **404**.
+
+To check the real AI with 25 sample messages, some misspelled or tricky:
+
+```bash
+docker compose exec api python -m app.agents.check_router
+```
+
 ## Run the tests
 
 The tests don't need Docker or a database.
@@ -269,6 +288,11 @@ GymPulse/
     │   │   ├── member_import.py  member upload from Excel, PDF and Word
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
+    │   ├── agents/         the assistant
+    │   │   ├── router.py   the AI picks 1 of 4 paths for a message
+    │   │   ├── graph.py    the LangGraph graph: which step runs after which
+    │   │   ├── chat.py     POST /chat
+    │   │   └── check_router.py  checks the real AI with 25 sample messages
     │   ├── mcp_server/     tools for AI agents
     │   │   └── server.py   the MCP server: login check and tools, at /mcp
     │   ├── ml/             predictions
@@ -297,6 +321,7 @@ GymPulse/
         ├── test_rules_api.py  /rules API: uploading the PDF, bad files, admin only
         ├── test_answer.py  rule answers: sources, "not in the rules", no key (with a pretend AI)
         ├── test_mcp.py     MCP server: login check, tools, branch filter (with a real MCP client)
+        ├── test_chat.py    router, graph and POST /chat (with a pretend AI)
         ├── test_planner.py  target planner: lever values, limits, closing the gap
         └── test_targets_api.py  /targets API: goals, plans and who may do what
 ```

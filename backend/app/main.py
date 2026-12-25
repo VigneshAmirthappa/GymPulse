@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from starlette.routing import Route
 
+from app.agents import chat
 from app.auth import auth
 from app.config import settings
 from app.connection.database import check_database
@@ -35,6 +36,7 @@ app.include_router(churn.router)
 app.include_router(forecast.router)
 app.include_router(planner.router)
 app.include_router(rules.router)
+app.include_router(chat.router)
 app.router.routes.append(Route("/mcp", mcp_app))  # AI agents connect here
 
 

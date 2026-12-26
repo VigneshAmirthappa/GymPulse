@@ -92,6 +92,8 @@ The admin configures branches, membership plans and PT packages. Any logged-in u
 | `expiring_in_7_days` | active members whose membership ends in the next 7 days |
 | `high_risk_members` | active members the churn model marked "high" (0 until the model is trained once, see [Churn risk](#churn-risk)) |
 
+To see who is behind the `expiring_in_7_days` number, use `GET /members?expiring_in_days=7&sort=expiry_date` (ends soonest first).
+
 ## Import members
 
 Upload an Excel (`.xlsx`), PDF or Word (`.docx`) file with one members table. It works in 2 steps:
@@ -130,7 +132,7 @@ docker compose exec api python -m app.ml.churn
 or as the admin, `POST /churn/retrain` in `/docs` (a manager gets **403**; too little history gives **409**). The model is saved in the `ml_models` Docker volume, so it survives rebuilds.
 
 - `GET /churn/model` shows what it learned: the clue weights (+ = more risk), its test score and how many really left in each label.
-- `GET /members?risk=high` lists the high-risk members (for the admin, all branches or `?branch_id=`; for a manager, their own branch).
+- `GET /members?risk=high` lists the high-risk members (for the admin, all branches or `?branch_id=`; for a manager, their own branch). Add `&active_only=true&sort=churn_score` to leave out members who already left and put the most likely to leave first.
 - Members saved by the import are scored straight away once a model exists (`scored_count` in the answer).
 
 How good is it? On the sample data its test AUC is about **0.61** (0.5 = coin toss), better than the best single clue (about 0.58). About half of the members it marks high really leave, against about a third of all members. Payments alone are weak clues; visit data would make it much better.

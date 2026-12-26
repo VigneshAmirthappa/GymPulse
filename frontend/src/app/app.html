@@ -1,0 +1,39 @@
+<!-- Top bar -->
+<mat-toolbar class="top-bar">
+  <mat-icon>fitness_center</mat-icon>
+  <h1>{{ title }}</h1>
+  @if (auth.user(); as user) {
+    <span class="role">{{ user.role }}</span>
+    <button matButton (click)="logout()">Log out</button>
+  }
+</mat-toolbar>
+
+<mat-sidenav-container>
+  <!-- Side menu, only after login -->
+  @if (auth.user(); as user) {
+    <mat-sidenav mode="side" opened>
+      <mat-nav-list>
+        @for (item of menuItems; track item.name) {
+          @if (!item.adminOnly || user.role === 'admin') {
+            <!-- routerLink opens the page. routerLinkActive knows if it is the open page, to highlight it -->
+            <a
+              mat-list-item
+              [routerLink]="item.path"
+              routerLinkActive
+              #link="routerLinkActive"
+              [activated]="link.isActive"
+            >
+              <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
+              <span matListItemTitle>{{ item.name }}</span>
+            </a>
+          }
+        }
+      </mat-nav-list>
+    </mat-sidenav>
+  }
+
+  <!-- The router shows the current page here -->
+  <mat-sidenav-content>
+    <router-outlet />
+  </mat-sidenav-content>
+</mat-sidenav-container>

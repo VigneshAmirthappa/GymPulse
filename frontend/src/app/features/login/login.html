@@ -1,0 +1,42 @@
+<mat-card>
+  <mat-card-header>
+    <mat-card-title>Log in</mat-card-title>
+  </mat-card-header>
+
+  <mat-card-content>
+    <form [formRoot]="loginForm">
+      <mat-form-field>
+        <mat-label>Email</mat-label>
+        <input matInput type="email" autocomplete="username" [formField]="loginForm.email" />
+        @for (error of loginForm.email().errors(); track error.kind) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Password</mat-label>
+        <input
+          matInput
+          type="password"
+          autocomplete="current-password"
+          [formField]="loginForm.password"
+        />
+        @for (error of loginForm.password().errors(); track error.kind) {
+          <mat-error>{{ error.message }}</mat-error>
+        }
+      </mat-form-field>
+
+      @if (errorMessage()) {
+        <p class="error" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <button matButton="filled" type="submit" [disabled]="loginForm().submitting()">Log in</button>
+    </form>
+
+    <p>Or try the demo:</p>
+    <div class="demo-buttons">
+      <button matButton="outlined" type="button" (click)="loginAsDemo('admin')">Admin</button>
+      <button matButton="outlined" type="button" (click)="loginAsDemo('manager')">Manager</button>
+    </div>
+  </mat-card-content>
+</mat-card>

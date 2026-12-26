@@ -1,11 +1,12 @@
 import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
+import { branchRequest } from '../../../shared/helpers/branch_request.helper';
 import { KeyNumbersReply } from '../../../shared/interfaces/key_numbers_reply.interface';
 import { RupeesPipe } from '../../../shared/pipes/rupees.pipe';
 
@@ -24,6 +25,10 @@ import { RupeesPipe } from '../../../shared/pipes/rupees.pipe';
   templateUrl: './key_numbers.component.html',
 })
 export class KeyNumbers {
-  // Asks the backend as soon as the page opens. No subscribe() needed
-  numbers = httpResource<KeyNumbersReply>(() => API_ENDPOINTS.keyNumbers);
+  branchId = input<number | null>(null); // null means all branches
+
+  // Loads again when branchId changes
+  numbers = httpResource<KeyNumbersReply>(() =>
+    branchRequest(API_ENDPOINTS.keyNumbers, this.branchId()),
+  );
 }

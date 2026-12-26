@@ -137,8 +137,10 @@ class ExpiringMembers(BaseModel):
 def get_expiring_members(
     branch_id: int | None = None,
     days: Annotated[int, Field(ge=0, le=365)] = 7,
+    churn_risk: Literal["low", "medium", "high"] | None = None,
 ) -> ExpiringMembers:
     """List active members whose membership ends within the next `days` days, soonest first.
+    Fill in churn_risk to get only the members with that risk of leaving.
 
     At most 50 members are listed; `total` says how many there are.
     Leave branch_id empty for all branches together (admin), or the manager's own branch.
@@ -146,9 +148,11 @@ def get_expiring_members(
     with logged_in_user() as (user, session):
         allowed_id, branch_name = find_branch(user, branch_id, session)
         today = get_today()
-        ends_soon = Member.expiry_date.between(today, today + timedelta(days=days))
+        conditions = [Member.expiry_date.between(today, today + timedelta(days=days))]
+        if churn_risk is not None:
+            conditions.append(Member.churn_risk == churn_risk)
 
-        query = select(Member).where(ends_soon).order_by(Member.expiry_date, Member.id).limit(MOST_MEMBERS)
+        query = select(Member).where(*conditions).order_by(Member.expiry_date, Member.id).limit(MOST_MEMBERS)
         if allowed_id is not None:
             query = query.where(Member.branch_id == allowed_id)
 
@@ -163,7 +167,7 @@ def get_expiring_members(
             )
             for member in session.scalars(query)
         ]
-        total = count_members(session, allowed_id, ends_soon)
+        total = count_members(session, allowed_id, *conditions)
         return ExpiringMembers(branch_name=branch_name, total=total, members=members)
 
 

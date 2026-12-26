@@ -107,6 +107,8 @@ describe('TargetPlanner', () => {
     open(2, 'admin');
     backend.expectOne(address).flush('', { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
+    expect(page.textContent).toContain('Set a goal below');
+    expect(page.textContent).not.toContain('The admin has to');
 
     const box = page.querySelector('input')!;
     box.value = '1400000';
@@ -131,7 +133,7 @@ describe('TargetPlanner', () => {
   });
 
   it.each([
-    [404, 'no goal or no forecast'],
+    [404, 'The admin has to add it first'],
     [409, 'older quarter'],
     [500, 'Could not load the target plan'],
   ])('explains error %i', async (status, message) => {

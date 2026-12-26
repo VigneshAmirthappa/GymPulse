@@ -18,6 +18,7 @@
         "@schematics/angular:service": { "type": "service", "addTypeToClassName": false },
         "@schematics/angular:guard": { "typeSeparator": "." },
         "@schematics/angular:interceptor": { "typeSeparator": "." },
+        "@schematics/angular:pipe": { "typeSeparator": "." },
         "@schematics/angular:interface": { "type": "interface" }
       },
       "root": "",

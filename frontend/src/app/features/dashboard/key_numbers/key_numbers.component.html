@@ -1,0 +1,39 @@
+@if (numbers.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the key numbers" />
+}
+
+@if (numbers.error()) {
+  <p class="error" role="alert">Could not load the key numbers.</p>
+  <button matButton="outlined" (click)="numbers.reload()">Try again</button>
+}
+
+@if (numbers.hasValue()) {
+  <div class="cards">
+    <mat-card>
+      <mat-icon>group</mat-icon>
+      <span class="number">{{ numbers.value().active_members | number }}</span>
+      <span>Active members</span>
+    </mat-card>
+
+    <mat-card>
+      <mat-icon>payments</mat-icon>
+      <!-- 1.0-0 means no paise -->
+      <span class="number">
+        {{ numbers.value().revenue_this_month | currency: 'INR' : 'symbol' : '1.0-0' }}
+      </span>
+      <span>Revenue this month</span>
+    </mat-card>
+
+    <mat-card>
+      <mat-icon>event_busy</mat-icon>
+      <span class="number">{{ numbers.value().expiring_in_7_days | number }}</span>
+      <span>Expiring in 7 days</span>
+    </mat-card>
+
+    <mat-card>
+      <mat-icon>warning</mat-icon>
+      <span class="number">{{ numbers.value().high_risk_members | number }}</span>
+      <span>High risk of leaving</span>
+    </mat-card>
+  </div>
+}

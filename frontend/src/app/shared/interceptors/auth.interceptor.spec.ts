@@ -2,9 +2,9 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { routes } from '../../routes/app.routes';
-import { Auth } from '../services/auth';
-import { authInterceptor } from './auth-interceptor';
+import { routes } from '../../app.routes';
+import { Auth } from '../services/auth.service';
+import { authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {
   let http: HttpClient;

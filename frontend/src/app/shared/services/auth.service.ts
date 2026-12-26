@@ -1,13 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-
-// What the backend sends back after a correct login
-export interface LoggedInUser {
-  access_token: string; // proves who you are, sent with every later request
-  role: 'admin' | 'manager';
-  branch_id: number | null; // null for the admin, who sees all branches
-}
+import { API_ENDPOINTS } from '../constants/api_endpoints.constant';
+import { LoggedInUser } from '../interfaces/logged_in_user.interface';
 
 const STORAGE_KEY = 'gympulse-user';
 
@@ -20,7 +15,7 @@ export class Auth {
   user = signal<LoggedInUser | null>(this.readSavedUser());
 
   async login(email: string, password: string) {
-    const request = this.http.post<LoggedInUser>('/api/auth/login', { email, password });
+    const request = this.http.post<LoggedInUser>(API_ENDPOINTS.login, { email, password });
     const user = await firstValueFrom(request); // wait for the answer; a wrong password throws an error
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
     this.user.set(user);

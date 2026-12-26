@@ -10,7 +10,15 @@
     "gympulse": {
       "projectType": "application",
       "schematics": {
-        "@schematics/angular:component": { "style": "scss" }
+        "@schematics/angular:component": {
+          "style": "scss",
+          "type": "component",
+          "addTypeToClassName": false
+        },
+        "@schematics/angular:service": { "type": "service", "addTypeToClassName": false },
+        "@schematics/angular:guard": { "typeSeparator": "." },
+        "@schematics/angular:interceptor": { "typeSeparator": "." },
+        "@schematics/angular:interface": { "type": "interface" }
       },
       "root": "",
       "sourceRoot": "src",
@@ -27,7 +35,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles/material-theme.scss", "src/styles/styles.scss"]
+            "styles": ["src/styles/material_theme.scss", "src/styles/styles.scss"]
           },
           "configurations": {
             "production": {

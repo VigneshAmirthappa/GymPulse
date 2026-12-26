@@ -11,9 +11,9 @@ registerLocaleData(indiaFormat);
 describe('RevenueForecast', () => {
   let fixture: ComponentFixture<RevenueForecast>;
   let page: HTMLElement;
-  let backend: HttpTestingController; // a pretend backend: we decide what it answers
+  let backend: HttpTestingController; // pretend backend
 
-  // The tests have no real screen to draw on, so we use a pretend chart and check what it is given
+  // Pretend chart, because tests have no real screen
   const setOption = vi.fn();
   const pretendChart = {
     setOption,
@@ -56,7 +56,7 @@ describe('RevenueForecast', () => {
     fixture = TestBed.createComponent(RevenueForecast);
     page = fixture.nativeElement;
     backend = TestBed.inject(HttpTestingController);
-    fixture.detectChanges(); // show the page, which asks the backend
+    fixture.detectChanges(); // show the page
   });
 
   afterEach(() => vi.unstubAllGlobals());

@@ -10,7 +10,7 @@ const GRID_LINE = '#e0e2ec';
 const LINE_NAME = 'Most likely';
 const RANGE_NAME = 'Low to high range';
 
-// Tells ECharts what to draw: a line for the most likely amount, and a pale band for the range
+// Chart settings: a line for the likely amount, a pale band for the range
 export function forecastChart(months: ForecastMonth[]): EChartsCoreOption {
   const names = months.map((month) => formatDate(month.month, 'MMM yyyy', 'en-IN'));
 
@@ -37,7 +37,7 @@ export function forecastChart(months: ForecastMonth[]): EChartsCoreOption {
       axisLabel: { color: TEXT, formatter: formatShortRupees },
       splitLine: { lineStyle: { color: GRID_LINE } },
     },
-    // The box that appears when the mouse is over a month
+    // Box shown when hovering over a month
     tooltip: {
       trigger: 'axis',
       formatter: (points: { dataIndex: number }[]) => {
@@ -47,8 +47,7 @@ export function forecastChart(months: ForecastMonth[]): EChartsCoreOption {
       },
     },
     series: [
-      // ECharts has no "band", so we stack two areas: an invisible one up to the low amount,
-      // and a pale blue one on top of it, up to the high amount
+      // Band = invisible area up to low, plus a pale area up to high
       {
         type: 'line',
         stack: 'range',

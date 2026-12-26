@@ -11,7 +11,7 @@ import { RevenueForecastReply } from '../../../shared/interfaces/revenue_forecas
 import { RupeesPipe } from '../../../shared/pipes/rupees.pipe';
 import { forecastChart } from './forecast_chart.helper';
 
-// The chart of the money we expect each month, up to the end of the next quarter
+// Chart of expected revenue up to the end of next quarter
 @Component({
   imports: [
     DatePipe,
@@ -32,7 +32,7 @@ export class RevenueForecast {
     branchRequest(API_ENDPOINTS.revenueForecast, this.branchId()),
   );
 
-  // computed() runs again by itself whenever the forecast changes
+  // Updates when the forecast changes
   chart = computed(() =>
     forecastChart(this.forecast.hasValue() ? this.forecast.value().months : []),
   );

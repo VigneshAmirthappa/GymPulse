@@ -34,10 +34,10 @@ export class Login {
 
   errorMessage = signal('');
 
-  // What the user types. The form below keeps it up to date
+  // What the user types
   account = signal({ email: '', password: '' });
 
-  // The form: its rules, and what to do when it is sent
+  // Form rules and submit action
   loginForm = form(
     this.account,
     (field) => {
@@ -61,7 +61,7 @@ export class Login {
       await this.auth.login(email, password);
       await this.router.navigateByUrl('/dashboard');
     } catch (error) {
-      // 401 means the backend answered: wrong email or password
+      // 401: wrong email or password
       const wrongLogin = error instanceof HttpErrorResponse && error.status === 401;
       this.errorMessage.set(
         wrongLogin ? 'Wrong email or password' : 'Cannot reach the GymPulse server. Is it running?',

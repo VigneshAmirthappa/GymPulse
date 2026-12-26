@@ -7,8 +7,7 @@ import { routes } from './app.routes';
 import { Auth } from './shared/services/auth.service';
 
 describe('App', () => {
-  // Before each test, turn on the real pages, like app.config.ts does.
-  // These tests are about the menu and the login, so the pretend backend just fails every request
+  // Real pages, but every backend request fails
   beforeEach(() => {
     const backendFails = () => throwError(() => new HttpErrorResponse({ status: 500 }));
     sessionStorage.clear();

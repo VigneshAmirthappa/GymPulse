@@ -1,6 +1,6 @@
-// What the backend sends. See backend/app/ml/forecast.py
+// Reply from backend/app/ml/forecast.py
 
-// One month: the most likely amount in rupees, and the lowest and highest we expect
+// Likely, lowest and highest amount for one month, in rupees
 export interface ForecastMonth {
   month: string; // such as "2027-01"
   guess: number;
@@ -10,7 +10,7 @@ export interface ForecastMonth {
 
 export interface RevenueForecastReply {
   branch_name: string; // "All branches" for the whole gym
-  range_chance: number; // 0.8 means the real amount should fall in the range 8 times in 10
-  months: ForecastMonth[]; // always ends with the last month of the next quarter
+  range_chance: number; // 0.8 means right 8 times in 10
+  months: ForecastMonth[]; // up to the end of next quarter
   next_quarter: { start: string; guess: number; low: number; high: number };
 }

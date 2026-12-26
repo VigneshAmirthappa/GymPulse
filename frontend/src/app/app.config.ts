@@ -15,7 +15,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
-    // The chart library is big, so the browser downloads it only when a chart is shown
+    // Download the chart library only when a chart is shown
     provideEchartsCore({ echarts: () => import('./shared/helpers/echarts.helper') }),
     { provide: LOCALE_ID, useValue: 'en-IN' },
   ],

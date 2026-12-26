@@ -1,5 +1,4 @@
-// Takes only the parts of the ECharts library that we use, to keep the download small.
-// A new kind of chart, such as bars, must be added to this list first
+// Only the ECharts parts we use; add new chart types here
 import { LineChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';

@@ -8,7 +8,7 @@ import { authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {
   let http: HttpClient;
-  let backend: HttpTestingController; // a pretend backend: we decide what it answers
+  let backend: HttpTestingController; // pretend backend
   let auth: Auth;
 
   beforeEach(() => {
@@ -29,7 +29,7 @@ describe('authInterceptor', () => {
     auth.user.set({ access_token: 'my-token', role: 'admin', branch_id: null });
   }
 
-  // Send a request, and return what reached the pretend backend
+  // Send a request and return what the backend received
   function send(address: string) {
     http.get(address).subscribe({ error: () => {} });
     return backend.expectOne(address);

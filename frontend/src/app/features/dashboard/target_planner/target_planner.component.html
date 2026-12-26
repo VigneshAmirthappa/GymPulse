@@ -83,4 +83,10 @@
       }
     }
   }
+
+  <!-- Only the admin can set a goal -->
+  @let pickedId = branchId();
+  @if (pickedId !== null && auth.user()?.role === 'admin') {
+    <app-goal-form [branchId]="pickedId" (saved)="plan.reload()" />
+  }
 </mat-card>

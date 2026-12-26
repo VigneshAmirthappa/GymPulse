@@ -1,16 +1,17 @@
 // Start of every backend address
-export const API_BASE = '/api/';
+export const API_BASE = '/api';
 
 // Backend addresses, grouped by page
 export const API_ENDPOINTS = {
   // Login page
-  login: `${API_BASE}auth/login`,
+  login: `${API_BASE}/auth/login`,
 
   // Branch picker
-  branches: `${API_BASE}branches`,
+  branches: `${API_BASE}/branches`,
 
   // Dashboard page
-  keyNumbers: `${API_BASE}dashboard/kpis`, // the 4 cards at the top
-  revenueForecast: `${API_BASE}forecast/revenue`, // the forecast chart
-  targetPlan: `${API_BASE}targets/plan`, // the target planner
+  keyNumbers: `${API_BASE}/dashboard/kpis`, // the 4 cards at the top
+  revenueForecast: `${API_BASE}/forecast/revenue`, // the forecast chart
+  targets: `${API_BASE}/targets`, // saving a goal
+  targetPlan: `${API_BASE}/targets/plan`, // the target planner
 };

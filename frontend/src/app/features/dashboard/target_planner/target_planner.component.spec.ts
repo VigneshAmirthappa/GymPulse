@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import indiaFormat from '@angular/common/locales/en-IN';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Auth } from '../../../shared/services/auth.service';
 import { TargetPlanner } from './target_planner.component';
 
 registerLocaleData(indiaFormat);
@@ -28,10 +29,11 @@ describe('TargetPlanner', () => {
     still_short: 30000,
   };
 
-  function open(branchId: number | null) {
+  function open(branchId: number | null, role: 'admin' | 'manager' = 'manager') {
     TestBed.configureTestingModule({
       providers: [provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'en-IN' }],
     });
+    TestBed.inject(Auth).user.set({ access_token: 'token', role, branch_id: null });
     fixture = TestBed.createComponent(TargetPlanner);
     fixture.componentRef.setInput('branchId', branchId);
     page = fixture.nativeElement;
@@ -73,6 +75,33 @@ describe('TargetPlanner', () => {
     await fixture.whenStable();
     expect(page.textContent).toContain('On track');
     expect(page.querySelector('table')).toBeNull();
+  });
+
+  it('loads the plan again after the admin saves a goal', async () => {
+    open(2, 'admin');
+    backend.expectOne(address).flush('', { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+
+    const box = page.querySelector('input')!;
+    box.value = '1400000';
+    box.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLElement>('app-goal-form button')!.click();
+    backend.expectOne('/api/targets').flush({});
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      backend.expectOne(address).flush(answer);
+    });
+    await fixture.whenStable();
+    expect(page.textContent).toContain('₹14,00,000');
+  });
+
+  it('shows no goal form to a manager, or for all branches', () => {
+    open(2, 'manager');
+    expect(page.querySelector('app-goal-form')).toBeNull();
+    TestBed.inject(Auth).user.set({ access_token: 'token', role: 'admin', branch_id: null });
+    fixture.componentRef.setInput('branchId', null);
+    fixture.detectChanges();
+    expect(page.querySelector('app-goal-form')).toBeNull();
   });
 
   it.each([

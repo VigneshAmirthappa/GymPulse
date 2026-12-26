@@ -1,0 +1,24 @@
+:host {
+  display: block;
+  margin-top: 16px;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+
+mat-form-field {
+  width: 280px;
+}
+
+// Hides the up and down arrows of the number box
+input {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button {
+    appearance: none;
+  }
+}

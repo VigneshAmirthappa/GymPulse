@@ -1,0 +1,16 @@
+<form [formRoot]="goalForm">
+  <mat-form-field floatLabel="always">
+    <mat-label>New goal for next quarter</mat-label>
+    <span matTextPrefix>₹&nbsp;</span>
+    <input matInput type="number" [formField]="goalForm.target_amount" />
+    @for (error of goalForm.target_amount().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <button matButton="filled" type="submit" [disabled]="goalForm().submitting()">Save goal</button>
+</form>
+
+@if (message()) {
+  <p role="status">{{ message() }}</p>
+}

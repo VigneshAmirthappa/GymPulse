@@ -1,0 +1,67 @@
+<mat-card>
+  <h3>Revenue forecast</h3>
+
+  @if (forecast.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the revenue forecast" />
+  }
+
+  @if (forecast.error()) {
+    @if (forecast.statusCode() === 404) {
+      <p>No forecast has been made yet. The admin has to make one first.</p>
+    } @else {
+      <p class="error" role="alert">Could not load the revenue forecast.</p>
+    }
+    <button matButton="outlined" (click)="forecast.reload()">Try again</button>
+  }
+
+  @if (forecast.hasValue()) {
+    <!-- @let gives a long expression a short name -->
+    @let reply = forecast.value();
+    @let quarter = reply.next_quarter;
+
+    <p class="quarter">
+      <span class="number">{{ quarter.guess | rupees }}</span>
+      <span>
+        most likely in total for {{ quarter.start | date: 'MMM yyyy' }} to
+        {{ reply.months.at(-1)?.month | date: 'MMM yyyy' }} ({{ reply.branch_name }})
+      </span>
+    </p>
+
+    <div
+      echarts
+      class="chart"
+      role="img"
+      aria-label="Line chart of the expected revenue each month. The table below has the same numbers."
+      [options]="chart()"
+    ></div>
+
+    <p>
+      Each month, the real amount should fall inside the pale band about
+      {{ reply.range_chance * 10 }} times in 10.
+    </p>
+
+    <details>
+      <summary>Show the numbers as a table</summary>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Low</th>
+            <th scope="col">Most likely</th>
+            <th scope="col">High</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (month of reply.months; track month.month) {
+            <tr>
+              <th scope="row">{{ month.month | date: 'MMM yyyy' }}</th>
+              <td>{{ month.low | rupees }}</td>
+              <td>{{ month.guess | rupees }}</td>
+              <td>{{ month.high | rupees }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  }
+</mat-card>

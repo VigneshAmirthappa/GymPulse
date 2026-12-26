@@ -17,10 +17,7 @@
 
     <mat-card>
       <mat-icon>payments</mat-icon>
-      <!-- 1.0-0 means no paise -->
-      <span class="number">
-        {{ numbers.value().revenue_this_month | currency: 'INR' : 'symbol' : '1.0-0' }}
-      </span>
+      <span class="number">{{ numbers.value().revenue_this_month | rupees }}</span>
       <span>Revenue this month</span>
     </mat-card>
 

@@ -1,0 +1,34 @@
+import { DatePipe } from '@angular/common';
+import { httpResource } from '@angular/common/http';
+import { Component, computed } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { NgxEchartsDirective } from 'ngx-echarts';
+import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
+import { RevenueForecastReply } from '../../../shared/interfaces/revenue_forecast_reply.interface';
+import { RupeesPipe } from '../../../shared/pipes/rupees.pipe';
+import { forecastChart } from './forecast_chart.helper';
+
+// The chart of the money we expect each month, up to the end of the next quarter
+@Component({
+  imports: [
+    DatePipe,
+    MatButtonModule,
+    MatCardModule,
+    MatProgressBarModule,
+    NgxEchartsDirective,
+    RupeesPipe,
+  ],
+  selector: 'app-revenue-forecast',
+  styleUrl: './revenue_forecast.component.scss',
+  templateUrl: './revenue_forecast.component.html',
+})
+export class RevenueForecast {
+  forecast = httpResource<RevenueForecastReply>(() => API_ENDPOINTS.revenueForecast);
+
+  // computed() runs again by itself whenever the forecast changes
+  chart = computed(() =>
+    forecastChart(this.forecast.hasValue() ? this.forecast.value().months : []),
+  );
+}

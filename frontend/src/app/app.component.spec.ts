@@ -1,21 +1,19 @@
-import { HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { throwError } from 'rxjs';
 import { App } from './app.component';
 import { routes } from './app.routes';
 import { Auth } from './shared/services/auth.service';
 
 describe('App', () => {
   // Before each test, turn on the real pages, like app.config.ts does.
-  // The pretend backend answers every request at once with an empty reply
+  // These tests are about the menu and the login, so the pretend backend just fails every request
   beforeEach(() => {
+    const backendFails = () => throwError(() => new HttpErrorResponse({ status: 500 }));
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter(routes),
-        provideHttpClient(withInterceptors([() => of(new HttpResponse({ body: {} }))])),
-      ],
+      providers: [provideRouter(routes), provideHttpClient(withInterceptors([backendFails]))],
     });
   });
 

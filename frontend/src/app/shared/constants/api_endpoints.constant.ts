@@ -1,7 +1,7 @@
-// Every backend address starts with this
+// Start of every backend address
 export const API_BASE = '/api/';
 
-// All the backend addresses the app uses, grouped by page
+// Backend addresses, grouped by page
 export const API_ENDPOINTS = {
   // Login page
   login: `${API_BASE}auth/login`,

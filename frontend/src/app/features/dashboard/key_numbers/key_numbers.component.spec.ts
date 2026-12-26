@@ -10,7 +10,7 @@ registerLocaleData(indiaFormat);
 describe('KeyNumbers', () => {
   let fixture: ComponentFixture<KeyNumbers>;
   let page: HTMLElement;
-  let backend: HttpTestingController; // a pretend backend: we decide what it answers
+  let backend: HttpTestingController; // pretend backend
 
   const answer = {
     active_members: 661,
@@ -26,7 +26,7 @@ describe('KeyNumbers', () => {
     fixture = TestBed.createComponent(KeyNumbers);
     page = fixture.nativeElement;
     backend = TestBed.inject(HttpTestingController);
-    fixture.detectChanges(); // show the page, which asks the backend
+    fixture.detectChanges(); // show the page
   });
 
   it('shows the 4 numbers', async () => {

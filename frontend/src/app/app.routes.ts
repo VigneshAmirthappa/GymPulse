@@ -8,9 +8,9 @@ import { Settings } from './features/settings/settings.component';
 import { adminGuard } from './shared/guards/admin.guard';
 import { authGuard } from './shared/guards/auth.guard';
 
-// Each web address and the page it shows. canActivate lists the guards that decide if it may open
+// Page for each address; canActivate guards decide who may open it
 export const routes: Routes = [
-  // No page in the address: open the dashboard. Its guard sends you to the login page if needed
+  // Empty address opens the dashboard
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'login', component: Login },
   { path: 'dashboard', component: Dashboard, canActivate: [authGuard] },
@@ -18,6 +18,6 @@ export const routes: Routes = [
   { path: 'ai-assistant', component: AiAssistant, canActivate: [authGuard] },
   { path: 'campaigns', component: Campaigns, canActivate: [authGuard] },
   { path: 'settings', component: Settings, canActivate: [authGuard, adminGuard] },
-  // wild card route for unknown address: open the dashboard. Must stay last
+  // Wild card route for unknown addresses
   { path: '**', redirectTo: 'dashboard' },
 ];

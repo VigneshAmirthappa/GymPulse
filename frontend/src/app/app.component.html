@@ -15,7 +15,7 @@
       <mat-nav-list>
         @for (item of menuItems; track item.name) {
           @if (!item.adminOnly || user.role === 'admin') {
-            <!-- routerLink opens the page. routerLinkActive knows if it is the open page, to highlight it -->
+            <!-- Highlight the open page -->
             <a
               mat-list-item
               [routerLink]="item.path"
@@ -32,7 +32,7 @@
     </mat-sidenav>
   }
 
-  <!-- The router shows the current page here -->
+  <!-- Current page -->
   <mat-sidenav-content>
     <router-outlet />
   </mat-sidenav-content>

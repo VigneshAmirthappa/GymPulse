@@ -9,7 +9,7 @@ import { Auth } from './shared/services/auth.service';
 
 @Component({
   selector: 'app-root',
-  // Ready-made router and Material parts that app.html uses
+  // Parts used in the template
   imports: [
     RouterLink,
     RouterLinkActive,
@@ -29,8 +29,7 @@ export class App {
 
   title = 'GymPulse';
 
-  // The screens in the side menu. "path" is the address in app.routes.ts, "icon" is a name from Google's Material Symbols
-  // "adminOnly" items are hidden from managers
+  // Side menu items; managers do not see the adminOnly ones
   menuItems = [
     { name: 'Dashboard', path: '/dashboard', icon: 'dashboard' },
     { name: 'Members', path: '/members', icon: 'group' },

@@ -8,7 +8,7 @@ import { Login } from './login.component';
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;
   let page: HTMLElement;
-  let backend: HttpTestingController; // a pretend backend: we decide what it answers
+  let backend: HttpTestingController; // pretend backend
 
   beforeEach(async () => {
     sessionStorage.clear();

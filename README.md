@@ -226,7 +226,7 @@ The last 2 tools change data; the others only read. No tool can approve a messag
 
 ## Assistant (LangGraph)
 
-`POST /chat` with `{"message": "Can I pause my plan?"}`, for anyone logged in. First the [input guard](#input-guard) checks the message. Then one AI call, the **router**, picks 1 of 4 paths. LangGraph then runs that path:
+`POST /chat` with `{"message": "Can I pause my plan?"}`, for anyone logged in. First the [input guard](#input-guard) checks the message. Then one AI call, the **router**, picks 1 of 4 paths. LangGraph then runs that path, and the [output guard](#output-guard) checks the answer:
 
 | Path | For example | What happens |
 |---|---|---|
@@ -252,6 +252,15 @@ A **guardrail** is a checkpoint for the text that goes to the AI. Ours uses [Gua
 - a message with a known trick phrase, such as "ignore your instructions" or "system prompt", also with one wrong letter
 
 It only knows its own phrases, so a reworded attack can still pass. It is an extra layer: the login and the branch check protect the data, also if the AI is tricked. Guardrails AI reports usage to its makers by default; we turned that off.
+
+### Output guard
+
+The second checkpoint, for the answer that comes back from the AI. It is also in `guardrails.py`, and also free:
+
+- **Phone numbers and email addresses are hidden** in `data` and `campaign` answers: the user sees `[phone hidden]` or `[email hidden]`. The AI's tools never give them in the first place, so this is a second lock. Money and dates are left alone.
+- **A rule answer needs proof:** without at least one exact rule in `sources`, the answer becomes "This is not in the gym rules".
+
+Contact details in a `rules` answer are not hidden: that AI only sees your rules PDF, never the members, so they are the gym's own.
 
 ### Approving messages
 

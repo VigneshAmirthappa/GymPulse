@@ -20,8 +20,8 @@ from langchain_core.messages import AnyMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
-from app.agents.data_agent import ask_data_agent
-from app.agents.router import Path, pick_path
+from app.ai_agent.data_agent import ask_data_agent
+from app.ai_agent.router import Path, pick_path
 from app.multi_agent.renewal_team import run_renewal_team
 from app.rag.answer import Source, answer_question
 

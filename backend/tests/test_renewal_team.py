@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 # url is the address of the running app; engine is its database. pytest finds them by their names here.
 from test_mcp import ADMIN, ANNA_NAGAR, MANAGER, TAMBARAM, TODAY, engine, headers, token_for, url  # noqa: F401
 
-from app.agents import graph
+from app.ai_agent import graph
 from app.multi_agent import renewal_team, renewal_tools
 from app.multi_agent.renewal_tools import (
     MOST_MESSAGES,

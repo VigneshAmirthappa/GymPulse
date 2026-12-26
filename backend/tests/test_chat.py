@@ -9,9 +9,9 @@ from fastapi.testclient import TestClient
 from openai import OpenAIError
 from pydantic import ValidationError
 
-from app.agents import graph, router
-from app.agents.check_router import MESSAGES
-from app.agents.router import Route
+from app.ai_agent import graph, router
+from app.ai_agent.check_router import MESSAGES
+from app.ai_agent.router import Route
 from app.auth.auth import get_current_user
 from app.config import settings
 from app.helpers.models import User

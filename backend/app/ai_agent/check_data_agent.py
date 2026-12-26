@@ -3,7 +3,7 @@
 The normal tests use a pretend AI, because the real one costs a little money and needs a key.
 Fill the database, and make the forecast first (see the README). Then run:
 
-    docker compose exec api python -m app.agents.check_data_agent
+    docker compose exec api python -m app.ai_agent.check_data_agent
 """
 
 import asyncio
@@ -14,8 +14,8 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.agents.data_agent import DataNotAvailable
-from app.agents.graph import ChatContext, chat_graph
+from app.ai_agent.data_agent import DataNotAvailable
+from app.ai_agent.graph import ChatContext, chat_graph
 from app.auth.auth import create_access_token
 from app.connection.database import engine
 from app.helpers.models import Branch, User

@@ -12,8 +12,8 @@ from openai import OpenAIError
 # url is the address of the running app; engine is its database. pytest finds them by their names here.
 from test_mcp import ADMIN, MANAGER, TAMBARAM, TODAY, engine, headers, token_for, url  # noqa: F401
 
-from app.agents import data_agent, graph
-from app.agents.data_agent import DATA_TOOLS, MOST_ROUNDS
+from app.ai_agent import data_agent, graph
+from app.ai_agent.data_agent import DATA_TOOLS, MOST_ROUNDS
 from app.config import settings
 
 

@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, StringConstraints
 
-from app.agents.data_agent import DataNotAvailable
-from app.agents.graph import ChatContext, chat_graph
-from app.agents.router import Path
+from app.ai_agent.data_agent import DataNotAvailable
+from app.ai_agent.graph import ChatContext, chat_graph
+from app.ai_agent.router import Path
 from app.auth.auth import bearer, get_current_user
 from app.rag.answer import NoRules, Source
 from app.rag.store import AINotAvailable

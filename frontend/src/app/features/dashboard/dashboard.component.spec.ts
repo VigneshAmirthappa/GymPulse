@@ -56,6 +56,7 @@ describe('Dashboard', () => {
     expect(title()).toBe('Velachery');
     backend.expectOne('/api/dashboard/kpis?branch_id=2');
     backend.expectOne('/api/forecast/revenue?branch_id=2');
+    backend.expectOne('/api/targets/plan?branch_id=2');
 
     // And back to all branches
     await pick('All branches');
@@ -69,6 +70,7 @@ describe('Dashboard', () => {
     expect(page.querySelector('mat-select')).toBeNull();
     backend.expectOne('/api/dashboard/kpis?branch_id=1');
     backend.expectOne('/api/forecast/revenue?branch_id=1');
+    backend.expectOne('/api/targets/plan?branch_id=1');
     backend.expectOne('/api/branches').flush([
       { id: 1, name: 'Anna Nagar', city: 'Chennai' },
       { id: 2, name: 'Velachery', city: 'Chennai' },

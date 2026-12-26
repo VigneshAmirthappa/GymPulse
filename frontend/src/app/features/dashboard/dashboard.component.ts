@@ -4,9 +4,10 @@ import { PickedBranch } from '../../shared/interfaces/picked_branch.interface';
 import { Auth } from '../../shared/services/auth.service';
 import { KeyNumbers } from './key_numbers/key_numbers.component';
 import { RevenueForecast } from './revenue_forecast/revenue_forecast.component';
+import { TargetPlanner } from './target_planner/target_planner.component';
 
 @Component({
-  imports: [BranchPicker, KeyNumbers, RevenueForecast],
+  imports: [BranchPicker, KeyNumbers, RevenueForecast, TargetPlanner],
   selector: 'app-dashboard',
   styleUrl: './dashboard.component.scss',
   templateUrl: './dashboard.component.html',

@@ -14,7 +14,7 @@ from typing import Literal
 from agno.run import RunContext
 from pydantic import BaseModel
 
-from app.agents.data_agent import connect_to_tools
+from app.ai_agent.data_agent import connect_to_tools
 from app.management.dashboard import get_today
 
 MOST_MESSAGES = 20  # for one request, so it does not take minutes

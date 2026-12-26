@@ -2,12 +2,12 @@
 
 The normal tests use a pretend AI, because the real one costs a little money and needs a key. Run:
 
-    docker compose exec api python -m app.agents.check_router
+    docker compose exec api python -m app.ai_agent.check_router
 """
 
 from concurrent.futures import ThreadPoolExecutor
 
-from app.agents.router import pick_path
+from app.ai_agent.router import pick_path
 from app.rag.store import AINotAvailable
 
 # Each message and the path it should take. Some are misspelled or tricky on purpose.

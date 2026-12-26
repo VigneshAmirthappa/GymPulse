@@ -240,7 +240,7 @@ The AI fills in a form that only allows these 4 paths, so it cannot invent anoth
 To check the real AI with 25 sample messages, some misspelled or tricky:
 
 ```bash
-docker compose exec api python -m app.agents.check_router
+docker compose exec api python -m app.ai_agent.check_router
 ```
 
 ### Data agent
@@ -265,7 +265,7 @@ If the tools cannot be reached, the answer is **503**. The address is `http://lo
 To compare the real AI's answers with the numbers of the API (make the [forecast](#revenue-forecast) first):
 
 ```bash
-docker compose exec api python -m app.agents.check_data_agent
+docker compose exec api python -m app.ai_agent.check_data_agent
 ```
 
 ### Renewal team
@@ -357,7 +357,7 @@ GymPulse/
     │   │   ├── member_import.py  member upload from Excel, PDF and Word
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
-    │   ├── agents/         the assistant
+    │   ├── ai_agent/       the assistant
     │   │   ├── router.py   the AI picks 1 of 4 paths for a message
     │   │   ├── data_agent.py  the AI that looks up numbers with the MCP tools (LangChain's create_agent)
     │   │   ├── graph.py    the LangGraph graph: which step runs after which

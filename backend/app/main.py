@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from starlette.routing import Route
 
-from app.agents import chat
+from app.ai_agent import chat
 from app.auth import auth
 from app.config import settings
 from app.connection.database import check_database

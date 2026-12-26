@@ -69,7 +69,7 @@ def make_questions(session: Session) -> list[tuple[str, str, list[float]]]:
 
     # Only if this branch has a goal
     plan = httpx.get(f"{API}/targets/plan", headers={"Authorization": f"Bearer {manager_token}"})
-    if plan.status_code == 200:
+    if plan.status_code == 200 and plan.json()["target"] is not None:
         numbers = [plan.json()["target"], plan.json()["forecast"]]
         questions.append((manager_token, "Will we reach our target? Give the target and the forecast.", numbers))
     return questions

@@ -347,6 +347,15 @@ def test_plan_is_the_same_as_the_api(url, engine, made):
         assert api["gap"] > 0
 
 
+def test_plan_without_a_goal_gives_the_forecast(url, engine, made):
+    forecast.save_forecast(made)
+    result = call_tool(url, token_for(engine, ADMIN), "plan_revenue_target", {"branch_id": 5})
+
+    assert not result.is_error
+    assert result.structured_content["target"] is None
+    assert result.structured_content["forecast"] == made["forecasts"]["5"]["next_quarter"]["guess"]
+
+
 def test_the_ai_is_told_when_there_is_no_forecast(url, engine):
     result = call_tool(url, token_for(engine, ADMIN), "forecast_revenue")
 

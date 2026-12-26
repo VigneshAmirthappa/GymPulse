@@ -33,7 +33,8 @@ same proportions. If every lever is full, the plan says how much is still short.
 Step 4 - the API
 ----------------
 PUT /targets        the admin saves a branch's goal for the next calendar quarter
-GET /targets/plan   the gap and the plan; add a mix to try another one
+GET /targets/plan   the gap and the plan; add a mix to try another one.
+                    No goal yet: only the forecast, and the goal and gap are empty
 """
 
 import math
@@ -262,16 +263,16 @@ class PlanOut(BaseModel):
     branch_name: str
     quarter_start: date
     forecast_made_on: date
-    target: float
+    target: float | None  # None = no goal set yet; then gap, on_track and still_short are None too
     forecast: float
     forecast_low: float   # the real total should fall between low and high
     forecast_high: float
-    gap: float            # 0 when on track
-    on_track: bool
+    gap: float | None     # 0 when on track
+    on_track: bool | None
     mix: dict[str, float]
-    actions: list[ActionOut]
+    actions: list[ActionOut]  # empty when there is no goal
     brings: float
-    still_short: float
+    still_short: float | None
     at_risk_renewals: int   # medium and high risk members renewing in the quarter: who to call
     unscored_renewals: int  # more than 0 = train the churn model first (POST /churn/retrain)
 
@@ -322,6 +323,8 @@ def target_plan(
 
     Leave the 4 shares empty for the starting mix (40 / 30 / 15 / 15). If you fill in
     any of them, the empty ones count as 0.
+
+    No goal set yet? Then you still get the forecast, but no gap and no actions.
     """
     branch_id = allowed_branch_id(user, branch_id)
     if branch_id is None:
@@ -337,9 +340,6 @@ def target_plan(
     if branch is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"Branch {branch_id} not found")
     quarter = next_quarter(today)
-    target = find_target(session, branch_id, quarter.date())
-    if target is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No goal for next quarter yet: the admin can set one with PUT /targets")
     saved = load_forecast()
     own = saved["forecasts"].get(str(branch_id)) if saved else None
     if own is None:
@@ -349,6 +349,13 @@ def target_plan(
         raise HTTPException(status.HTTP_409_CONFLICT, "The forecast is for an older quarter: the admin can run POST /forecast/refresh")
 
     levers = lever_values(session, branch_id, quarter.date(), today)
+    target = find_target(session, branch_id, quarter.date())
+    if target is None:
+        # Without a goal there is no gap to close, but the forecast is still useful
+        plan = {"target": None, "forecast": expected["guess"], "gap": None, "on_track": None,
+                "actions": [], "brings": 0, "still_short": None}
+    else:
+        plan = asdict(close_gap(float(target.target_amount), expected["guess"], levers, mix))
     return {
         "branch_id": branch_id,
         "branch_name": branch.name,
@@ -359,5 +366,5 @@ def target_plan(
         "mix": mix,
         "at_risk_renewals": levers.at_risk_renewals,
         "unscored_renewals": levers.unscored_renewals,
-        **asdict(close_gap(float(target.target_amount), expected["guess"], levers, mix)),
+        **plan,
     }

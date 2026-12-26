@@ -29,6 +29,15 @@ describe('TargetPlanner', () => {
     brings: 70000,
     still_short: 30000,
   };
+  const noGoal = {
+    ...answer,
+    target: null,
+    gap: null,
+    on_track: null,
+    actions: [],
+    brings: 0,
+    still_short: null,
+  };
 
   function open(branchId: number | null, role: 'admin' | 'manager' = 'manager') {
     TestBed.configureTestingModule({
@@ -78,6 +87,19 @@ describe('TargetPlanner', () => {
     expect(page.querySelector('table')).toBeNull();
   });
 
+  it('shows only the forecast when there is no goal', async () => {
+    open(2);
+    backend.expectOne(address).flush(noGoal);
+    await fixture.whenStable();
+
+    const numbers = Array.from(page.querySelectorAll('.number'), (n) => n.textContent!.trim());
+    expect(numbers).toEqual(['₹13,00,000']);
+    expect(page.textContent).toContain('No goal set yet');
+    expect(page.textContent).toContain('The admin has to set one');
+    expect(page.querySelector('table')).toBeNull();
+    expect(page.querySelector('app-mix-form')).toBeNull();
+  });
+
   it('asks for a new plan when the mix changes, and forgets it for another branch', async () => {
     open(2);
     backend.expectOne(address).flush(answer);
@@ -105,10 +127,9 @@ describe('TargetPlanner', () => {
 
   it('loads the plan again after the admin saves a goal', async () => {
     open(2, 'admin');
-    backend.expectOne(address).flush('', { status: 404, statusText: 'Not Found' });
+    backend.expectOne(address).flush(noGoal);
     await fixture.whenStable();
-    expect(page.textContent).toContain('Set a goal below');
-    expect(page.textContent).not.toContain('The admin has to');
+    expect(page.textContent).toContain('Set one below');
 
     const box = page.querySelector('input')!;
     box.value = '1400000';
@@ -133,7 +154,7 @@ describe('TargetPlanner', () => {
   });
 
   it.each([
-    [404, 'The admin has to add it first'],
+    [404, 'No forecast has been made'],
     [409, 'older quarter'],
     [500, 'Could not load the target plan'],
   ])('explains error %i', async (status, message) => {

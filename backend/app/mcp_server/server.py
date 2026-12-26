@@ -312,6 +312,7 @@ def plan_revenue_target(
 ) -> PlanOut:
     """Compare a branch's revenue goal for next quarter with the forecast. If the forecast is
     too low, get a plan to close the gap. This only calculates: it does not change the goal.
+    If `target` is empty, no goal has been set yet: say so, and give only the forecast.
 
     branch_id is required for the admin; a manager can leave it empty.
     The other 4 are shares of the gap, e.g. renewals=50 and pt=50. Leave all 4 empty for the

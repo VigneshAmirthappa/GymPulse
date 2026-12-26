@@ -179,7 +179,7 @@ Train the churn model and make the forecast first, then in `/docs`:
 - `GET /targets/plan?branch_id=1` shows the gap and the plan. A manager always gets their own branch.
 - `GET /targets/plan?branch_id=1&renewals=70&new_members=30` tries another mix; shares left out count as 0.
 
-No goal or no forecast yet gives **404**. A forecast made for an older quarter gives **409**: run `POST /forecast/refresh`.
+No goal yet: you still get the forecast, but `target`, `gap`, `on_track` and `still_short` are `null`. No forecast yet gives **404**. A forecast made for an older quarter gives **409**: run `POST /forecast/refresh`.
 
 ## Gym rules
 

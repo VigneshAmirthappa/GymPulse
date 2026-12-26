@@ -1,0 +1,84 @@
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { App } from './app';
+import { routes } from './routes/app.routes';
+import { Auth } from './shared/services/auth';
+
+describe('App', () => {
+  // Before each test, turn on the real pages, like app.config.ts does, and a pretend backend
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes), provideHttpClientTesting()],
+    });
+  });
+
+  // Open the app at an address, without a browser
+  async function openApp(address: string) {
+    const fixture = TestBed.createComponent(App);
+    await TestBed.inject(Router).navigateByUrl(address);
+    await fixture.whenStable(); // wait until the screen is ready
+    return { fixture, page: fixture.nativeElement as HTMLElement };
+  }
+
+  function logInAs(role: 'admin' | 'manager') {
+    const branch_id = role === 'admin' ? null : 1;
+    TestBed.inject(Auth).user.set({ access_token: 'token', role, branch_id });
+  }
+
+  it('opens the login page first, without the menu', async () => {
+    const { page } = await openApp('/');
+    expect(page.querySelector('h1')!.textContent).toContain('GymPulse');
+    expect(page.querySelector('app-login')).not.toBeNull();
+    expect(page.querySelector('mat-nav-list')).toBeNull();
+  });
+
+  it('opens the right page for each menu item', async () => {
+    logInAs('admin');
+    const { fixture, page } = await openApp('/dashboard');
+    const links = page.querySelectorAll<HTMLAnchorElement>('mat-nav-list a');
+    expect(links.length).toBe(5);
+
+    for (const link of links) {
+      link.click();
+      await fixture.whenStable();
+      const menuName = link.querySelector('[matListItemTitle]')!.textContent;
+      expect(page.querySelector('h2')!.textContent).toBe(menuName);
+
+      // Only the open page is highlighted in the menu
+      const highlighted = page.querySelectorAll('.mdc-list-item--activated');
+      expect(highlighted.length).toBe(1);
+      expect(highlighted[0]).toBe(link);
+    }
+  });
+
+  it('goes back to the login page after logging out', async () => {
+    logInAs('admin');
+    const { fixture, page } = await openApp('/dashboard');
+    page.querySelector<HTMLButtonElement>('.top-bar button')!.click();
+    await fixture.whenStable();
+    expect(page.querySelector('app-login')).not.toBeNull();
+    expect(page.querySelector('mat-nav-list')).toBeNull();
+  });
+
+  it('sends you to the login page from every page when you are not logged in', async () => {
+    const { fixture, page } = await openApp('/no-such-page');
+    expect(page.querySelector('app-login')).not.toBeNull();
+
+    const router = TestBed.inject(Router);
+    for (const address of ['/dashboard', '/members', '/ai-assistant', '/campaigns', '/settings']) {
+      await router.navigateByUrl(address);
+      await fixture.whenStable();
+      expect(router.url).toBe('/login');
+    }
+  });
+
+  it('keeps a manager out of Settings', async () => {
+    logInAs('manager');
+    const { page } = await openApp('/settings');
+    expect(page.querySelector('h2')!.textContent).toBe('Dashboard');
+    expect(page.querySelectorAll('mat-nav-list a').length).toBe(4);
+    expect(page.querySelector('mat-nav-list')!.textContent).not.toContain('Settings');
+  });
+});

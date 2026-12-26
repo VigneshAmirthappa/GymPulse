@@ -30,5 +30,6 @@ mat-sidenav {
 }
 
 mat-sidenav-content {
+  box-sizing: border-box; // count the padding inside the height, so the bottom of the page is not cut off
   padding: 24px;
 }

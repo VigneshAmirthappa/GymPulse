@@ -12,4 +12,5 @@ export const API_ENDPOINTS = {
   // Dashboard page
   keyNumbers: `${API_BASE}dashboard/kpis`, // the 4 cards at the top
   revenueForecast: `${API_BASE}forecast/revenue`, // the forecast chart
+  targetPlan: `${API_BASE}targets/plan`, // the target planner
 };

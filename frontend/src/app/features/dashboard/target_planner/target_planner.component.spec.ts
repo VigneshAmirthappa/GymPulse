@@ -1,0 +1,89 @@
+import { registerLocaleData } from '@angular/common';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import indiaFormat from '@angular/common/locales/en-IN';
+import { LOCALE_ID } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TargetPlanner } from './target_planner.component';
+
+registerLocaleData(indiaFormat);
+
+describe('TargetPlanner', () => {
+  let fixture: ComponentFixture<TargetPlanner>;
+  let page: HTMLElement;
+  let backend: HttpTestingController; // pretend backend
+
+  const address = '/api/targets/plan?branch_id=2';
+  const answer = {
+    branch_name: 'Velachery',
+    quarter_start: '2027-01-01',
+    target: 1400000,
+    forecast: 1300000,
+    gap: 100000,
+    on_track: false,
+    actions: [
+      { lever: 'renewals', count: 4, value: 10000, limit: 4, brings: 40000 },
+      { lever: 'new_members', count: 5, value: 6000, limit: null, brings: 30000 },
+    ],
+    brings: 70000,
+    still_short: 30000,
+  };
+
+  function open(branchId: number | null) {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'en-IN' }],
+    });
+    fixture = TestBed.createComponent(TargetPlanner);
+    fixture.componentRef.setInput('branchId', branchId);
+    page = fixture.nativeElement;
+    backend = TestBed.inject(HttpTestingController);
+    fixture.detectChanges(); // show the page
+  }
+
+  it('asks for nothing until a branch is picked', () => {
+    open(null);
+    backend.verify(); // no request was sent
+    expect(page.textContent).toContain('Pick a branch');
+
+    fixture.componentRef.setInput('branchId', 2);
+    fixture.detectChanges();
+    backend.expectOne(address);
+    expect(page.textContent).not.toContain('Pick a branch');
+  });
+
+  it('shows the gap and how to close it', async () => {
+    open(2);
+    backend.expectOne(address).flush(answer);
+    await fixture.whenStable();
+
+    const numbers = Array.from(page.querySelectorAll('.number'), (n) => n.textContent!.trim());
+    expect(numbers).toEqual(['₹14,00,000', '₹13,00,000', '₹1,00,000']);
+    const rows = Array.from(page.querySelectorAll('tbody tr'), (row) =>
+      Array.from(row.children, (cell) => cell.textContent!.trim()),
+    );
+    expect(rows).toEqual([
+      ['Save renewals at risk', '4', '4', '₹10,000', '₹40,000'],
+      ['Sign up new members', '5', 'No limit', '₹6,000', '₹30,000'],
+    ]);
+    expect(page.textContent).toContain('₹30,000 short of the goal');
+  });
+
+  it('shows no actions when the branch is on track', async () => {
+    open(2);
+    backend.expectOne(address).flush({ ...answer, gap: 0, on_track: true });
+    await fixture.whenStable();
+    expect(page.textContent).toContain('On track');
+    expect(page.querySelector('table')).toBeNull();
+  });
+
+  it.each([
+    [404, 'no goal or no forecast'],
+    [409, 'older quarter'],
+    [500, 'Could not load the target plan'],
+  ])('explains error %i', async (status, message) => {
+    open(2);
+    backend.expectOne(address).flush('', { status, statusText: 'Error' });
+    await fixture.whenStable();
+    expect(page.textContent).toContain(message);
+    expect(page.querySelector('button')!.textContent).toContain('Try again');
+  });
+});

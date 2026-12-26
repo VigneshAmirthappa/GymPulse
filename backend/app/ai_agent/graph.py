@@ -37,6 +37,7 @@ class ChatState(TypedDict, total=False):  # total=False: the box starts nearly e
     answer: str
     sources: list[Source]  # the exact gym rules behind the answer; only the rules path has them
     data_messages: list[AnyMessage]  # the data path: the question, tool calls, tool results and answer
+    campaign_id: int | None  # the campaign path: the saved messages; None if nothing was saved
 
 
 @dataclass
@@ -66,7 +67,8 @@ async def data_node(state: ChatState, runtime: Runtime[ChatContext]) -> ChatStat
 
 async def campaign_node(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     """The renewal team writes the messages and saves them as drafts. It never sends them."""
-    return {"answer": await run_renewal_team(state["message"], runtime.context.token)}
+    answer, campaign_id = await run_renewal_team(state["message"], runtime.context.token)
+    return {"answer": answer, "campaign_id": campaign_id}
 
 
 def off_topic_node(state: ChatState) -> ChatState:

@@ -14,12 +14,12 @@ export interface PlanAction {
 export interface TargetPlanReply {
   branch_name: string;
   quarter_start: string; // such as "2027-01-01"
-  target: number;
+  target: number | null; // null means no goal set yet
   forecast: number;
-  gap: number; // 0 when on track
-  on_track: boolean;
+  gap: number | null; // 0 when on track, null without a goal
+  on_track: boolean | null; // null without a goal
   mix: Mix; // the mix behind this plan
   actions: PlanAction[];
   brings: number; // all actions together
-  still_short: number; // part of the gap the plan cannot close
+  still_short: number | null; // part of the gap the plan cannot close
 }

@@ -133,13 +133,23 @@ def test_who_can_see_a_plan(client, manager):
     assert client.get(f"/targets/plan?branch_id={T_NAGAR}", headers=manager).status_code == 403
 
 
-def test_missing_branch_goal_or_forecast_gives_404(client, admin, made):
+def test_without_a_goal_you_still_get_the_forecast(client, admin, made):
+    forecast.save_forecast(made)
+    response = client.get("/targets/plan?branch_id=1", headers=admin)
+    assert response.status_code == 200
+    plan = response.json()
+    assert plan["forecast"] == made["forecasts"]["1"]["next_quarter"]["guess"]
+    assert plan["target"] is plan["gap"] is plan["on_track"] is plan["still_short"] is None
+    assert (plan["actions"], plan["brings"]) == ([], 0)
+
+
+def test_missing_branch_or_forecast_gives_404(client, admin):
     def ask(branch_id=1):
         response = client.get(f"/targets/plan?branch_id={branch_id}", headers=admin)
         return response.status_code, response.json()["detail"]
 
     assert ask(99) == (404, "Branch 99 not found")
-    assert ask()[0] == 404 and "PUT /targets" in ask()[1]
+    assert ask()[0] == 404 and "/forecast/refresh" in ask()[1]  # no goal either: the forecast comes first
     set_goal(client, admin, 1_000_000)
     assert ask()[0] == 404 and "/forecast/refresh" in ask()[1]
 

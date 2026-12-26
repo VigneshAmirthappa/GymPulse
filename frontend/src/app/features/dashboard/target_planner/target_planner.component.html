@@ -11,14 +11,7 @@
 
   @if (plan.error()) {
     @if (plan.statusCode() === 404) {
-      <p>
-        This branch has no goal or no forecast for next quarter yet.
-        @if (auth.user()?.role === 'admin') {
-          Set a goal below. If you already did, the forecast has to be made first.
-        } @else {
-          The admin has to add it first.
-        }
-      </p>
+      <p>No forecast has been made for this branch yet. The admin has to make one first.</p>
     } @else if (plan.statusCode() === 409) {
       <p>The forecast is for an older quarter. The admin has to make a new one first.</p>
     } @else {
@@ -32,21 +25,30 @@
 
     <p>For 3 months from {{ reply.quarter_start | date: 'MMM yyyy' }}</p>
     <div class="amounts">
-      <div>
-        <span>Goal</span>
-        <span class="number">{{ reply.target | rupees }}</span>
-      </div>
+      @if (reply.target !== null) {
+        <div>
+          <span>Goal</span>
+          <span class="number">{{ reply.target | rupees }}</span>
+        </div>
+      }
       <div>
         <span>Forecast</span>
         <span class="number">{{ reply.forecast | rupees }}</span>
       </div>
-      <div>
-        <span>Gap</span>
-        <span class="number">{{ reply.gap | rupees }}</span>
-      </div>
+      @if (reply.gap !== null) {
+        <div>
+          <span>Gap</span>
+          <span class="number">{{ reply.gap | rupees }}</span>
+        </div>
+      }
     </div>
 
-    @if (reply.on_track) {
+    @if (reply.target === null) {
+      <p>
+        No goal set yet.
+        {{ auth.user()?.role === 'admin' ? 'Set one below.' : 'The admin has to set one.' }}
+      </p>
+    } @else if (reply.on_track) {
       <p>On track: the forecast reaches the goal.</p>
     } @else {
       <h4>How to close the gap</h4>
@@ -81,7 +83,7 @@
         </table>
       </div>
 
-      @if (reply.still_short > 0) {
+      @if (reply.still_short) {
         <p>
           Even with this plan, the branch is {{ reply.still_short | rupees }} short of the goal.
         </p>

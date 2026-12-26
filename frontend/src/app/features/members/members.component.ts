@@ -3,7 +3,7 @@ import { Component } from '@angular/core';
 @Component({
   imports: [],
   selector: 'app-members',
-  styleUrl: './members.scss',
-  templateUrl: './members.html',
+  styleUrl: './members.component.scss',
+  templateUrl: './members.component.html',
 })
 export class Members {}

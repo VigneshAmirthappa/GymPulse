@@ -1,12 +1,12 @@
 import { Routes } from '@angular/router';
-import { AiAssistant } from '../features/ai-assistant/ai-assistant';
-import { Campaigns } from '../features/campaigns/campaigns';
-import { Dashboard } from '../features/dashboard/dashboard';
-import { Login } from '../features/login/login';
-import { Members } from '../features/members/members';
-import { Settings } from '../features/settings/settings';
-import { adminGuard } from '../shared/guards/admin-guard';
-import { authGuard } from '../shared/guards/auth-guard';
+import { AiAssistant } from './features/ai_assistant/ai_assistant.component';
+import { Campaigns } from './features/campaigns/campaigns.component';
+import { Dashboard } from './features/dashboard/dashboard.component';
+import { Login } from './features/login/login.component';
+import { Members } from './features/members/members.component';
+import { Settings } from './features/settings/settings.component';
+import { adminGuard } from './shared/guards/admin.guard';
+import { authGuard } from './shared/guards/auth.guard';
 
 // Each web address and the page it shows. canActivate lists the guards that decide if it may open
 export const routes: Routes = [

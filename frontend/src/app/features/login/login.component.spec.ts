@@ -1,9 +1,9 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { routes } from '../../routes/app.routes';
-import { Auth } from '../../shared/services/auth';
-import { Login } from './login';
+import { routes } from '../../app.routes';
+import { Auth } from '../../shared/services/auth.service';
+import { Login } from './login.component';
 
 describe('Login', () => {
   let fixture: ComponentFixture<Login>;

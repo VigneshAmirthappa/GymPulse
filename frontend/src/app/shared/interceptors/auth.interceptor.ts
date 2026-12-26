@@ -2,7 +2,8 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
-import { Auth } from '../services/auth';
+import { API_BASE } from '../constants/api_endpoints.constant';
+import { Auth } from '../services/auth.service';
 
 // Runs for every request: adds the login token before it goes to the backend
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
@@ -11,7 +12,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const user = auth.user();
 
   // Not logged in, or not our backend: send the request as it is
-  if (!user || !request.url.startsWith('/api/')) {
+  if (!user || !request.url.startsWith(API_BASE)) {
     return next(request);
   }
 

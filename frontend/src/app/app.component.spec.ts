@@ -1,16 +1,21 @@
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { App } from './app';
-import { routes } from './routes/app.routes';
-import { Auth } from './shared/services/auth';
+import { of } from 'rxjs';
+import { App } from './app.component';
+import { routes } from './app.routes';
+import { Auth } from './shared/services/auth.service';
 
 describe('App', () => {
-  // Before each test, turn on the real pages, like app.config.ts does, and a pretend backend
+  // Before each test, turn on the real pages, like app.config.ts does.
+  // The pretend backend answers every request at once with an empty reply
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes),
+        provideHttpClient(withInterceptors([() => of(new HttpResponse({ body: {} }))])),
+      ],
     });
   });
 

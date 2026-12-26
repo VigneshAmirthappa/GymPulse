@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
-import { Auth } from './shared/services/auth';
+import { Auth } from './shared/services/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -20,8 +20,8 @@ import { Auth } from './shared/services/auth';
     MatSidenavModule,
     MatToolbarModule,
   ],
-  templateUrl: './app.html',
-  styleUrl: './app.scss',
+  templateUrl: './app.component.html',
+  styleUrl: './app.component.scss',
 })
 export class App {
   auth = inject(Auth);

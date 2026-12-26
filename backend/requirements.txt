@@ -48,3 +48,9 @@ langgraph==1.3.6
 langsmith==0.18.3
 # Renewal team (issue #19): runs the three AI agents that write messages to members
 agno==3.3.6
+# Input guard (issue #21): checks a message before the AI sees it. Needs a version of openai below 3
+guardrails-ai==0.11.0
+# Its rule for phrases that are not allowed
+guardrails-ai-ban-list==0.1.0
+# Its rule for the length of a message
+guardrails-ai-valid-length==0.1.0

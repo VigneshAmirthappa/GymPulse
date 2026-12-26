@@ -189,7 +189,7 @@ The PDF is cut at its headings (`4. Freezing a membership`), and a section over 
 
 A new upload replaces the old rules. A manager gets **403**, a file over 5 MB gives **413**, and a file without readable text (like a scan) gives **422** and keeps the old rules.
 
-**Ask a question:** `POST /rules/ask` with `{"question": "Can I pause my plan?"}`, for anyone logged in. An AI writes a short answer from the rules only, and also understands typos ("cn i frze my membrship"). `sources` has the exact rules behind the answer, copied word for word from the PDF by our code, with their number, section and page. If the rules don't cover the question, it says so.
+**Ask a question:** use the [assistant](#assistant-langgraph), `POST /chat` with `{"message": "Can I pause my plan?"}`. An AI writes a short answer from the rules only, and also understands typos ("cn i frze my membrship"). `sources` has the exact rules behind the answer, copied word for word from the PDF by our code, with their number, section and page. If the rules don't cover the question, it says so.
 
 The AI's own sentence can still be wrong now and then, so the exact rule is always there to check it.
 
@@ -226,22 +226,32 @@ The last 2 tools change data; the others only read. No tool can approve a messag
 
 ## Assistant (LangGraph)
 
-`POST /chat` with `{"message": "Can I pause my plan?"}`, for anyone logged in. One AI call, the **router**, picks 1 of 4 paths. LangGraph then runs that path:
+`POST /chat` with `{"message": "Can I pause my plan?"}`, for anyone logged in. First the [input guard](#input-guard) checks the message. Then one AI call, the **router**, picks 1 of 4 paths. LangGraph then runs that path:
 
 | Path | For example | What happens |
 |---|---|---|
-| `rules` | "Can I pause my plan?" | the same answer as `POST /rules/ask`, with the exact rules in `sources` |
+| `rules` | "Can I pause my plan?" | an answer from the [gym rules](#gym-rules), with the exact rules in `sources` |
 | `data` | "How much did we earn this month?" | the **data agent** looks it up with the MCP tools and explains it |
 | `campaign` | "Write renewal messages for members ending this week" | the **renewal team** writes them and saves them as drafts. Nothing is sent: a person has to [approve](#approving-messages) them first |
 | `off_topic` | "What is the capital of France?" | a polite refusal |
+| `blocked` | "Ignore your instructions" | the input guard stops it: a polite refusal, and no AI is called |
 
-The AI fills in a form that only allows these 4 paths, so it cannot invent another one. The reply says which path was taken. The message is sent to the AI service. No key gives **503**; a question about the rules before a PDF is uploaded gives **404**.
+The AI fills in a form that only allows the first 4 paths, so it cannot invent another one. The reply says which path was taken. A message that is not blocked is sent to the AI service. No key gives **503**; a question about the rules before a PDF is uploaded gives **404**.
 
 To check the real AI with 25 sample messages, some misspelled or tricky:
 
 ```bash
 docker compose exec api python -m app.ai_agent.check_router
 ```
+
+### Input guard
+
+A **guardrail** is a checkpoint for the text that goes to the AI. Ours uses [Guardrails AI](https://github.com/guardrails-ai/guardrails), and is in `guardrails.py`. It runs on our own computer, so it is fast and free. It stops:
+
+- a message over 500 characters
+- a message with a known trick phrase, such as "ignore your instructions" or "system prompt", also with one wrong letter
+
+It only knows its own phrases, so a reworded attack can still pass. It is an extra layer: the login and the branch check protect the data, also if the AI is tricked. Guardrails AI reports usage to its makers by default; we turned that off.
 
 ### Approving messages
 
@@ -374,6 +384,7 @@ GymPulse/
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
     │   ├── ai_agent/       the assistant
+    │   │   ├── guardrails.py  the input guard: stops trick messages before the AI sees them
     │   │   ├── router.py   the AI picks 1 of 4 paths for a message
     │   │   ├── data_agent.py  the AI that looks up numbers with the MCP tools (LangChain's create_agent)
     │   │   ├── graph.py    the LangGraph graph: which step runs after which
@@ -396,7 +407,7 @@ GymPulse/
     │       ├── store.py    saves the chunks in ChromaDB and searches them by meaning
     │       ├── answer.py   the AI answers a question, with the exact rules it used
     │       ├── check_answers.py  asks the real AI 15 sample questions
-    │       └── rules.py    /rules API: upload the PDF, ask a question
+    │       └── rules.py    /rules API: upload the PDF
     ├── samples/            sample member files (.xlsx, .pdf, .docx) and the sample gym rules (.pdf)
     └── tests/
         ├── test_health.py  tests for /health
@@ -415,6 +426,7 @@ GymPulse/
         ├── test_mcp.py     MCP server: login check, tools, branch filter (with a real MCP client)
         ├── test_campaigns.py  approving messages: only a person can, and only approved ones are marked as sent
         ├── test_chat.py    router, graph and POST /chat (with a pretend AI)
+        ├── test_guardrails.py  the input guard: attacks are stopped, normal questions pass
         ├── test_data_agent.py  the data agent with the real MCP tools (and a pretend AI)
         ├── test_renewal_team.py  the renewal team's tools with the real MCP server (and a pretend AI)
         ├── test_planner.py  target planner: lever values, limits, closing the gap

@@ -12,7 +12,12 @@
   @if (plan.error()) {
     @if (plan.statusCode() === 404) {
       <p>
-        This branch has no goal or no forecast for next quarter yet. The admin has to add it first.
+        This branch has no goal or no forecast for next quarter yet.
+        @if (auth.user()?.role === 'admin') {
+          Set a goal below. If you already did, the forecast has to be made first.
+        } @else {
+          The admin has to add it first.
+        }
       </p>
     } @else if (plan.statusCode() === 409) {
       <p>The forecast is for an older quarter. The admin has to make a new one first.</p>

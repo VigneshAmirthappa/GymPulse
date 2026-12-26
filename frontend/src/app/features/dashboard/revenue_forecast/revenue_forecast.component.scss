@@ -47,6 +47,11 @@ th:first-child {
   text-align: left;
 }
 
+// Keeps the button as wide as its text
+button {
+  align-self: flex-start;
+}
+
 .error {
   color: var(--mat-sys-error);
 }

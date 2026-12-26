@@ -81,6 +81,8 @@
           Even with this plan, the branch is {{ reply.still_short | rupees }} short of the goal.
         </p>
       }
+
+      <app-mix-form [mix]="reply.mix" (changed)="mix.set($event)" />
     }
   }
 

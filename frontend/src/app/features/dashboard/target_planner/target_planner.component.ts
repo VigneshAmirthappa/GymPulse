@@ -1,15 +1,17 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, linkedSignal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
-import { branchRequest } from '../../../shared/helpers/branch_request.helper';
+import { LEVER_NAMES } from '../../../shared/constants/lever_names.constant';
+import { Mix } from '../../../shared/interfaces/mix.interface';
 import { TargetPlanReply } from '../../../shared/interfaces/target_plan_reply.interface';
 import { RupeesPipe } from '../../../shared/pipes/rupees.pipe';
 import { Auth } from '../../../shared/services/auth.service';
 import { GoalForm } from './goal_form/goal_form.component';
+import { MixForm } from './mix_form/mix_form.component';
 
 // Compares the goal with the forecast, and shows how to close the gap
 @Component({
@@ -20,6 +22,7 @@ import { GoalForm } from './goal_form/goal_form.component';
     MatButtonModule,
     MatCardModule,
     MatProgressBarModule,
+    MixForm,
     RupeesPipe,
   ],
   selector: 'app-target-planner',
@@ -28,19 +31,20 @@ import { GoalForm } from './goal_form/goal_form.component';
 })
 export class TargetPlanner {
   auth = inject(Auth);
-
   branchId = input<number | null>(null); // null means all branches
 
-  // Goals are per branch, so undefined (no request) for all branches
-  plan = httpResource<TargetPlanReply>(() =>
-    this.branchId() === null ? undefined : branchRequest(API_ENDPOINTS.targetPlan, this.branchId()),
-  );
+  // Mix picked by the user; null (backend's own mix) again when the branch changes
+  mix = linkedSignal<Mix | null>(() => {
+    this.branchId();
+    return null;
+  });
 
-  // Backend names in plain words
-  leverNames = {
-    renewals: 'Save renewals at risk',
-    new_members: 'Sign up new members',
-    pt: 'Sell personal training',
-    upgrades: 'Upgrade to a longer plan',
-  };
+  // Loads again when the branch or the mix changes
+  plan = httpResource<TargetPlanReply>(() => {
+    const branchId = this.branchId();
+    if (branchId === null) return undefined; // goals are per branch, so no request
+    return { url: API_ENDPOINTS.targetPlan, params: { branch_id: branchId, ...this.mix() } };
+  });
+
+  leverNames = LEVER_NAMES;
 }

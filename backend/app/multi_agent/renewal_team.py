@@ -24,6 +24,7 @@ model = OpenAIChat(
     id=settings.llm_model,
     api_key=settings.llm_api_key,
     base_url=settings.llm_base_url,
+    reasoning_effort=settings.llm_reasoning_effort or None,  # empty = do not send it
     temperature=0,  # 0 = no creativity
     timeout=60,  # seconds
 )

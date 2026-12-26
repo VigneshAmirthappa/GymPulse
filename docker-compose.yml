@@ -28,7 +28,9 @@ services:
       # Signs login tokens. Set your own in .env; the fallback is for development only.
       JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-in-the-env-file}
       # The AI that answers questions about the gym rules. Put your key in .env.
-      LLM_MODEL: ${LLM_MODEL:-gpt-4.1-mini}
+      LLM_MODEL: ${LLM_MODEL:-gpt-6-luna}
+      # "-" and not ":-", so an empty value in .env stays empty
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT-none}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
       EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}

@@ -21,6 +21,7 @@ describe('TargetPlanner', () => {
     forecast: 1300000,
     gap: 100000,
     on_track: false,
+    mix: { renewals: 40, new_members: 30, pt: 15, upgrades: 15 },
     actions: [
       { lever: 'renewals', count: 4, value: 10000, limit: 4, brings: 40000 },
       { lever: 'new_members', count: 5, value: 6000, limit: null, brings: 30000 },
@@ -75,6 +76,31 @@ describe('TargetPlanner', () => {
     await fixture.whenStable();
     expect(page.textContent).toContain('On track');
     expect(page.querySelector('table')).toBeNull();
+  });
+
+  it('asks for a new plan when the mix changes, and forgets it for another branch', async () => {
+    open(2);
+    backend.expectOne(address).flush(answer);
+    await fixture.whenStable();
+
+    const mix = { renewals: 70, new_members: 30, pt: 0, upgrades: 0 };
+    page.querySelectorAll('input').forEach((box, i) => {
+      box.value = String(Object.values(mix)[i]);
+      box.dispatchEvent(new Event('input'));
+    });
+    page.querySelector<HTMLElement>('app-mix-form button')!.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      backend
+        .expectOne(`${address}&renewals=70&new_members=30&pt=0&upgrades=0`)
+        .flush({ ...answer, mix });
+    });
+    await fixture.whenStable();
+    expect(page.querySelector('input')!.value).toBe('70');
+
+    fixture.componentRef.setInput('branchId', 3);
+    fixture.detectChanges();
+    backend.expectOne('/api/targets/plan?branch_id=3');
   });
 
   it('loads the plan again after the admin saves a goal', async () => {

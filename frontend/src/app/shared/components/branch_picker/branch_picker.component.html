@@ -1,0 +1,17 @@
+@if (branches.error()) {
+  <p class="error" role="alert">Could not load the branches.</p>
+  <button matButton="outlined" (click)="branches.reload()">Try again</button>
+} @else if (auth.user()?.role === 'admin') {
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Branch</mat-label>
+    <!-- Lets null ("All branches") be selected -->
+    <mat-select [(value)]="branchId" canSelectNullableOptions>
+      <mat-option [value]="null">All branches</mat-option>
+      @if (branches.hasValue()) {
+        @for (branch of branches.value(); track branch.id) {
+          <mat-option [value]="branch.id">{{ branch.name }}</mat-option>
+        }
+      }
+    </mat-select>
+  </mat-form-field>
+}

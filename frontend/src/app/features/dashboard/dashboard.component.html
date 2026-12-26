@@ -1,3 +1,7 @@
-<h2>Dashboard</h2>
-<app-key-numbers />
-<app-revenue-forecast />
+<div class="heading">
+  <h2>{{ branch().name }}</h2>
+  <app-branch-picker (picked)="branch.set($event)" />
+</div>
+
+<app-key-numbers [branchId]="branch().id" />
+<app-revenue-forecast [branchId]="branch().id" />

@@ -47,7 +47,9 @@ describe('App', () => {
       link.click();
       await fixture.whenStable();
       const menuName = link.querySelector('[matListItemTitle]')!.textContent;
-      expect(page.querySelector('h2')!.textContent).toBe(menuName);
+      // The dashboard title is the branch name; every other title is the menu name
+      const title = menuName === 'Dashboard' ? 'All branches' : menuName;
+      expect(page.querySelector('h2')!.textContent).toBe(title);
 
       // Only the open page is highlighted in the menu
       const highlighted = page.querySelectorAll('.mdc-list-item--activated');
@@ -80,7 +82,7 @@ describe('App', () => {
   it('keeps a manager out of Settings', async () => {
     logInAs('manager');
     const { page } = await openApp('/settings');
-    expect(page.querySelector('h2')!.textContent).toBe('Dashboard');
+    expect(page.querySelector('app-dashboard')).not.toBeNull();
     expect(page.querySelectorAll('mat-nav-list a').length).toBe(4);
     expect(page.querySelector('mat-nav-list')!.textContent).not.toContain('Settings');
   });

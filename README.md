@@ -208,7 +208,7 @@ MCP (Model Context Protocol) is a standard way to give tools to an AI. AI agents
 | Tool | What it gives |
 |---|---|
 | `get_branch_summary` | the 4 [dashboard numbers](#dashboard-numbers) of one branch, or of all branches together (admin) |
-| `get_expiring_members` | members whose membership ends in the next 7 days (or another number of days), soonest first, at most 50 |
+| `get_expiring_members` | members whose membership ends in the next 7 days (or another number of days), soonest first, at most 50. Can be only those at low, medium or high risk of leaving |
 | `get_member_profile` | one member: plan, dates, last visit, risk of leaving, last 5 payments. No phone or email |
 | `get_revenue` | money received between two dates; this month so far if no dates are given |
 | `forecast_revenue` | the saved [revenue forecast](#revenue-forecast) |
@@ -219,7 +219,7 @@ MCP (Model Context Protocol) is a standard way to give tools to an AI. AI agents
 | `save_campaign_drafts` | saves messages the AI wrote for members of one branch, always as **draft** |
 | `mark_campaign_sent` | notes that a campaign was sent. It sends nothing itself, and refuses a campaign that a person has not approved |
 
-The first 9 tools only read. The last 2 change data, but no tool can approve a message: only a person can. There is no API or screen for approving yet, so for now `mark_campaign_sent` refuses every new campaign.
+The last 2 tools change data; the others only read. No tool can approve a message: only a person can. There is no API or screen for approving yet, so for now `mark_campaign_sent` refuses every new campaign.
 
 - The agent sends the same login token as the API: `Authorization: Bearer <token>`. No token, or an expired one, gives **401**.
 - The role and branch come from that token, never from the AI. If a manager's agent asks for another branch, the tool refuses and says why.
@@ -232,7 +232,7 @@ The first 9 tools only read. The last 2 change data, but no tool can approve a m
 |---|---|---|
 | `rules` | "Can I pause my plan?" | the same answer as `POST /rules/ask`, with the exact rules in `sources` |
 | `data` | "How much did we earn this month?" | the **data agent** looks it up with the MCP tools and explains it |
-| `campaign` | "Write renewal messages for members ending this week" | not ready yet (issue #19) |
+| `campaign` | "Write renewal messages for members ending this week" | the **renewal team** writes them and saves them as drafts. Nothing is sent |
 | `off_topic` | "What is the capital of France?" | a polite refusal |
 
 The AI fills in a form that only allows these 4 paths, so it cannot invent another one. The reply says which path was taken. The message is sent to the AI service. No key gives **503**; a question about the rules before a PDF is uploaded gives **404**.
@@ -266,9 +266,41 @@ To compare the real AI's answers with the numbers of the API (make the [forecast
 docker compose exec api python -m app.agents.check_data_agent
 ```
 
+### Renewal team
+
+Three AI agents and a manager, run by [Agno](https://docs.agno.com), write messages to members at **high risk of leaving** whose membership ends soon (7 days, unless you say another period). There are three kinds: renewal, personal training (PT) and upgrade. PT offers skip members who already have PT.
+
+```
+request -> Manager -> Analyst    finds the members and the offers (with the MCP tools)
+                   -> Writer     writes one message for each member
+                   -> Reviewer   checks the messages
+           Manager saves the good ones as drafts, and answers
+```
+
+- **Manager:** an Agno `Team` in coordinate mode. Its own AI decides which agent works next. It is told to have refused messages fixed once.
+- **Analyst:** finds the members and gym rules, and its tools write them in shared **notes**. The admin has to name one branch.
+- **Writer and Reviewer:** their only tool reads those notes, so no fact gets lost on the way.
+- **It never sends.** No agent has a tool to send or approve. Messages are saved as **draft**, and only a person can approve them.
+- **Checked by normal code, not by AI:** a manager only reaches their own branch, each message must have the full name and end date of its member and no price, link, email address, phone number or percentage that is not a discount in the rules, the admin has to name the branch, and the last lines of the answer say how many drafts were really saved and who was left out.
+- **Not checked by code:** the rest of the wording, and the offers. The Reviewer can miss a mistake, so read every message before you approve it.
+- **At most 20 messages** for each request, those ending soonest first.
+- **Privacy:** the AI service gets each member's name, plan, end date and whether they have PT. No phone, email, payments or risk.
+
+Before you use it, work out the churn risk (see [Churn risk](#churn-risk)) and upload the gym rules. To check the real AI (it costs a little money):
+
+```bash
+docker compose exec api python -m app.multi_agent.check_renewal_team   # the Writer and Reviewer alone
+docker compose exec api python -m app.multi_agent.check_full_team      # the whole team together
+```
+
+- **First check:** the Reviewer reads 10 good and 10 bad messages, 3 times each. It shows how many bad ones it caught, and how many good ones it refused by mistake. You read the Writer's messages yourself.
+- **Second check:** the team gets 10 requests, once each: about 110,000 tokens. Add ` 3` to the command to ask 3 times, which is more reliable but costs 3 times as much. It shows how many ended correctly, if the right members were found, if the agents worked in the right order, and the time and tokens (pieces of text the AI service charges for).
+- Both use made-up members. The second check has its own temporary database, so your real members and drafts are never touched.
+- The AI does not always answer the same, so scores change a little from run to run.
+
 ## See every step in LangSmith
 
-[LangSmith](https://smith.langchain.com) is a website that shows what the assistant did for each message: the path it picked, the AI calls, the tool results, and how long each step took. LangGraph sends this by itself, so it only needs settings. The one addition is `@traceable` on `search_rules`, which shows the rules search as its own step. It is off by default. To turn it on:
+[LangSmith](https://smith.langchain.com) is a website that shows what the assistant did for each message: the path it picked, the AI calls, the tool results, and how long each step took. LangGraph sends this by itself, so it only needs settings. We added `@traceable` to `search_rules`, so the rules search shows as its own step. The renewal team shows as one step, `campaign`, without the work of each agent. It is off by default. To turn it on:
 
 1. Make a free account and an API key at LangSmith.
 2. In `.env`, set `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY=<your key>`. For an account in Europe, also set `LANGSMITH_ENDPOINT` (see `.env.example`).
@@ -330,6 +362,11 @@ GymPulse/
     │   │   ├── chat.py     POST /chat
     │   │   ├── check_router.py  checks the real AI with 25 sample messages
     │   │   └── check_data_agent.py  compares the real AI's answers with the API's numbers
+    │   ├── multi_agent/    the renewal team: AI agents that work together (Agno)
+    │   │   ├── renewal_team.py  three AI agents and a manager that write messages to members, as drafts
+    │   │   ├── renewal_tools.py  the tools those agents use: find members and offers, check and save drafts
+    │   │   ├── check_renewal_team.py  checks the real Writer and Reviewer with made-up members
+    │   │   └── check_full_team.py  checks the whole renewal team in a made-up gym
     │   ├── mcp_server/     tools for AI agents
     │   │   └── server.py   the MCP server: login check and tools, at /mcp
     │   ├── ml/             predictions
@@ -360,6 +397,7 @@ GymPulse/
         ├── test_mcp.py     MCP server: login check, tools, branch filter (with a real MCP client)
         ├── test_chat.py    router, graph and POST /chat (with a pretend AI)
         ├── test_data_agent.py  the data agent with the real MCP tools (and a pretend AI)
+        ├── test_renewal_team.py  the renewal team's tools with the real MCP server (and a pretend AI)
         ├── test_planner.py  target planner: lever values, limits, closing the gap
         └── test_targets_api.py  /targets API: goals, plans and who may do what
 ```

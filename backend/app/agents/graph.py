@@ -1,4 +1,4 @@
-"""The LangGraph graph: which step runs after which (issues #16 and #17).
+"""The LangGraph graph: which step runs after which (issues #16, #17 and #19).
 
 LangGraph connects steps, like stations on a train line:
 - State: a small box of information that travels along. Each step reads it and adds to it.
@@ -23,13 +23,13 @@ from langgraph.runtime import Runtime
 
 from app.agents.data_agent import ask_data_ai, run_data_tools
 from app.agents.router import Path, pick_path
+from app.multi_agent.renewal_team import run_renewal_team
 from app.rag.answer import Source, answer_question
 
 OFF_TOPIC = (
     "Sorry, I can't help with that. I can answer questions about the gym's rules, "
     "its members and revenue, and help with messages to members."
 )
-CAMPAIGN_NOT_READY = "You want to write to members. I can't write those messages yet."
 
 
 class ChatState(TypedDict, total=False):  # total=False: the box starts nearly empty and fills up
@@ -74,8 +74,9 @@ async def data_tools_node(state: ChatState, runtime: Runtime[ChatContext]) -> Ch
     return {"data_messages": await run_data_tools(state["data_messages"][-1], runtime.context.token)}
 
 
-def campaign_node(state: ChatState) -> ChatState:
-    return {"answer": CAMPAIGN_NOT_READY}  # issue #19 puts the renewal team here
+async def campaign_node(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
+    """The renewal team writes the messages and saves them as drafts. It never sends them."""
+    return {"answer": await run_renewal_team(state["message"], runtime.context.token)}
 
 
 def off_topic_node(state: ChatState) -> ChatState:

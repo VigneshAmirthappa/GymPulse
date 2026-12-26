@@ -44,3 +44,5 @@ mcp==2.4.1
 langgraph==1.3.6
 # Shows the steps of the assistant on the LangSmith website (issue #18). Already comes with langgraph
 langsmith==0.18.3
+# Renewal team (issue #19): runs the three AI agents that write messages to members
+agno==3.3.6

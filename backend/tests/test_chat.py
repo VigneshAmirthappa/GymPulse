@@ -1,4 +1,5 @@
-"""The router, the graph and POST /chat (issue #16). The data path is in test_data_agent.py.
+"""The router, the graph and POST /chat (issue #16). The data path is in test_data_agent.py,
+and the campaign path in test_renewal_team.py.
 
 A pretend AI is used, so no key and no internet are needed.
 """
@@ -55,7 +56,6 @@ def say(client, message="Hello"):
 
 
 @pytest.mark.parametrize("path, text", [
-    ("campaign", graph.CAMPAIGN_NOT_READY),
     ("off_topic", graph.OFF_TOPIC),
 ])
 def test_each_path_gives_its_own_answer(client, monkeypatch, path, text):

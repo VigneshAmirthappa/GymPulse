@@ -140,7 +140,9 @@ def get_expiring_members(
     churn_risk: Literal["low", "medium", "high"] | None = None,
 ) -> ExpiringMembers:
     """List active members whose membership ends within the next `days` days, soonest first.
-    Fill in churn_risk to get only the members with that risk of leaving.
+    Only for memberships that end soon. To count or list everyone at risk of leaving, use
+    get_branch_summary or find_members instead.
+    churn_risk keeps only those ending soon who also have that risk of leaving.
 
     At most 50 members are listed; `total` says how many there are.
     Leave branch_id empty for all branches together (admin), or the manager's own branch.

@@ -1,25 +1,30 @@
 """The data agent: answers questions about the gym's numbers, using the MCP tools (issue #17).
 
 Think of an assistant with a phone. They don't know the numbers themselves, so they call the office
-(a tool), listen, maybe call again, and then explain what they heard. The two steps take turns:
+(a tool), listen, maybe call again, and then explain what they heard.
 
-    ask_data_ai     the AI either asks for tools, or writes the answer
-    run_data_tools  runs the tools it asked for, and gives the results back
+LangChain's create_agent runs this loop for us: AI -> tools -> AI -> ... until the AI has its answer.
+We give it three things: the tools, the instructions, and a rule for when the AI must use a tool.
 
 The tools are in app/mcp_server/server.py. We call them with the user's own login token, so the
 server checks the branch: a manager's AI cannot read another branch.
 
 Why not the langchain-mcp-adapters package? It only works with version 1 of the mcp package, and our
-MCP server needs version 2. The client inside the mcp package does the same job.
+MCP server needs version 2. So make_tool below turns an MCP tool into a LangChain tool.
+
+Start reading at ask_data_agent, at the bottom.
 """
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import httpx2  # the MCP client's own version of httpx; comes with mcp
-from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
+from langchain.agents import create_agent
+from langchain.agents.middleware import wrap_model_call
+from langchain_core.messages import AIMessage, AnyMessage
+from langchain_core.tools import StructuredTool
 from langchain_openai import ChatOpenAI
-from mcp import Client
+from mcp import Client, types
 from mcp.client.streamable_http import streamable_http_client
 from openai import OpenAIError
 
@@ -75,48 +80,62 @@ class DataNotAvailable(Exception):
     """The MCP server cannot be reached."""
 
 
-@asynccontextmanager
+@asynccontextmanager  # lets us write "async with connect_to_tools(token) as client:"
 async def connect_to_tools(token: str) -> AsyncIterator[Client]:
-    """Connect to the MCP server as the logged-in user."""
+    """Connect to the MCP server as the logged-in user. The connection closes by itself."""
+    login = {"Authorization": f"Bearer {token}"}
     try:
-        login = {"Authorization": f"Bearer {token}"}
         async with httpx2.AsyncClient(headers=login, timeout=30) as web:
             async with Client(streamable_http_client(settings.mcp_url, http_client=web)) as client:
-                yield client
+                yield client  # the code inside the "async with" block runs here
     except Exception as error:  # the client can raise many kinds of errors here
         raise DataNotAvailable("The gym's data cannot be reached right now. Please try again") from error
 
 
-async def get_tool_list(token: str) -> list[dict]:
-    """Ask the MCP server for its tools, and write Tools schema."""
+def make_tool(mcp_tool: types.Tool, token: str) -> StructuredTool:
+    """Turn one MCP tool into a tool that LangChain can use."""
+
+    async def run_tool(**arguments) -> str:  # runs when the AI asks for this tool
+        async with connect_to_tools(token) as client:
+            result = await client.call_tool(mcp_tool.name, arguments)
+        # A refusal ("Managers can only see their own branch") is text too, so the AI can explain it.
+        return "\n".join(part.text for part in result.content if part.type == "text")
+
+    return StructuredTool.from_function(
+        coroutine=run_tool,
+        name=mcp_tool.name,
+        description=mcp_tool.description,  # the AI reads this to pick the right tool
+        args_schema=mcp_tool.input_schema,  # which arguments the tool takes
+    )
+
+
+async def get_tools(token: str) -> list[StructuredTool]:
+    """Ask the MCP server for its tools, and keep only the ones that read."""
     async with connect_to_tools(token) as client:
-        tools = (await client.list_tools()).tools
-    return [
-        {
-            "type": "function",
-            "function": {
-                "name": tool.name,
-                "description": tool.description,
-                "parameters": tool.input_schema,
-            },
-        }
-        for tool in tools
-        if tool.name in DATA_TOOLS
-    ]
+        answer = await client.list_tools()
+    return [make_tool(tool, token) for tool in answer.tools if tool.name in DATA_TOOLS]
 
 
-async def ask_data_ai(question: str, earlier: list[AnyMessage], token: str) -> AIMessage:
-    """One turn of the AI. `earlier` has the tools it asked for before, and their results."""
-    if not settings.llm_api_key:
-        raise AINotAvailable("The AI is not set up yet: add LLM_API_KEY to the .env file")
+@wrap_model_call  # create_agent runs this in place of every AI call; call_ai makes the real call
+async def set_tool_choice(request, call_ai):
+    """Decide if the AI must, may or cannot use a tool this time, and then call the AI."""
+    this_round = 1 + sum(isinstance(message, AIMessage) for message in request.messages)
 
-    rounds_done = sum(isinstance(message, AIMessage) for message in earlier)
-    if rounds_done == 0:
+    if this_round > MOST_ROUNDS:  # only if the AI asked for a tool when it was not allowed to
+        raise AINotAvailable("The AI could not finish its answer. Please try again")
+    if this_round == 1:
         tool_choice = "required"  # look something up first, never answer from memory
-    elif rounds_done < MOST_ROUNDS - 1:
+    elif this_round < MOST_ROUNDS:
         tool_choice = "auto"  # the AI decides: another tool, or the answer
     else:
         tool_choice = "none"  # the last round: it has to answer now
+    return await call_ai(request.override(tool_choice=tool_choice))
+
+
+async def ask_data_agent(question: str, token: str) -> list[AnyMessage]:
+    """Answer one question. Returns every message; the last one is the answer."""
+    if not settings.llm_api_key:
+        raise AINotAvailable("The AI is not set up yet: add LLM_API_KEY to the .env file")
 
     ai = ChatOpenAI(
         model=settings.llm_model,
@@ -125,29 +144,18 @@ async def ask_data_ai(question: str, earlier: list[AnyMessage], token: str) -> A
         temperature=0,  # 0 = no creativity: the same question gets (nearly) the same answer
         timeout=30,  # seconds
     )
-    ai_with_tools = ai.bind_tools(await get_tool_list(token), tool_choice=tool_choice)
-    instructions = INSTRUCTIONS.format(today=get_today().strftime("%A %d %B %Y"))
+    agent = create_agent(  # made again for each question, because the tools carry this user's token
+        model=ai,
+        tools=await get_tools(token),
+        system_prompt=INSTRUCTIONS.format(today=get_today().strftime("%A %d %B %Y")),
+        middleware=[set_tool_choice],  # our own rule inside the agent's loop
+    )
     try:
-        # Ai is given inputs (System instruction, Human Question, Tools) and returns a response which may include tool calls or text.
-        reply = await ai_with_tools.ainvoke([("system", instructions), ("human", question), *earlier])
+        result = await agent.ainvoke({"messages": [("human", question)]})
     except OpenAIError as error:
         raise AINotAvailable("The AI could not answer. Check the LLM settings, or try again") from error
-    if not reply.tool_calls and not reply.text.strip():
+
+    messages = result["messages"]
+    if not messages[-1].text.strip():
         raise AINotAvailable("The AI sent a reply we cannot use. Please try again")
-    return reply
-
-
-async def run_data_tools(request: AIMessage, token: str) -> list[ToolMessage]:
-    """Run every tool the AI asked for. Each result goes back with the id of its request."""
-    results = []
-    async with connect_to_tools(token) as client:
-        for call in request.tool_calls:
-            # The AI only sees DATA_TOOLS, but check again: it must never change data here.
-            if call["name"] in DATA_TOOLS:
-                result = await client.call_tool(call["name"], call["args"])
-                # A refusal ("Managers can only see their own branch") is text too, so the AI can explain it.
-                text = "\n".join(part.text for part in result.content if part.type == "text")
-            else:
-                text = "This tool is not allowed"
-            results.append(ToolMessage(text, tool_call_id=call["id"], name=call["name"]))
-    return results
+    return messages

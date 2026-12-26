@@ -248,10 +248,12 @@ docker compose exec api python -m app.agents.check_router
 The AI does not know the gym's numbers. It has to ask the [MCP tools](#tools-for-ai-agents-mcp), and may ask again until it knows enough (at most 6 AI calls per question):
 
 ```
-question -> data (AI) <-> data_tools (MCP tools)
-                 |
-                 +-> answer
+question -> AI <-> MCP tools
+            |
+            +-> answer
 ```
+
+LangChain's `create_agent` runs this loop.
 
 - **Numbers come from the tools.** The AI must use a tool before it may answer, and is told to copy the numbers and not to calculate. An AI can still make a mistake, so check a number before you make a big decision with it.
 - **The branch filter still works.** The tools get the user's own login token, so a manager only gets their own branch.
@@ -357,7 +359,7 @@ GymPulse/
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
     │   ├── agents/         the assistant
     │   │   ├── router.py   the AI picks 1 of 4 paths for a message
-    │   │   ├── data_agent.py  the AI that looks up numbers with the MCP tools
+    │   │   ├── data_agent.py  the AI that looks up numbers with the MCP tools (LangChain's create_agent)
     │   │   ├── graph.py    the LangGraph graph: which step runs after which
     │   │   ├── chat.py     POST /chat
     │   │   ├── check_router.py  checks the real AI with 25 sample messages

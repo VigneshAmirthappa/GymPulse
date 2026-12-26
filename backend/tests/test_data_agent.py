@@ -33,7 +33,7 @@ def pretend_ai(monkeypatch, url):
         def __init__(self, **options): pass
 
         def bind_tools(self, tools, tool_choice):
-            self.tools = {tool["function"]["name"] for tool in tools}
+            self.tools = {tool.name for tool in tools}
             self.tool_choice = tool_choice
             return self
 
@@ -90,8 +90,8 @@ def test_the_ai_must_look_something_up_first(url, engine, pretend_ai):
     say(url, engine)
     assert [turn["tool_choice"] for turn in pretend_ai.turns] == ["required", "auto"]
     system, question = pretend_ai.turns[0]["messages"]
-    assert "Friday 18 December 2026" in system[1]  # so it can work out "last month"
-    assert question == ("human", "How much did we earn this month?")
+    assert "Friday 18 December 2026" in system.text  # so it can work out "last month"
+    assert (question.type, question.text) == ("human", "How much did we earn this month?")
 
 
 def test_a_manager_gets_a_refusal_and_no_numbers_of_another_branch(url, engine, pretend_ai):
@@ -108,7 +108,8 @@ def test_the_ai_only_gets_tools_that_read(url, engine, pretend_ai):
     assert pretend_ai.turns[0]["tools"] == DATA_TOOLS
     assert not DATA_TOOLS & {"save_campaign_drafts", "mark_campaign_sent"}
     # Even if it asks for one anyway, the tool does not run.
-    assert tool_results(pretend_ai.turns[1]) == ["This tool is not allowed"]
+    [result] = tool_results(pretend_ai.turns[1])
+    assert "mark_campaign_sent is not a valid tool" in result
 
 
 def test_the_loop_always_ends(url, engine, pretend_ai):
@@ -117,6 +118,12 @@ def test_the_loop_always_ends(url, engine, pretend_ai):
     assert say(url, engine).json()["answer"] == "That is all I found."
     # In the last round the AI may not ask for a tool any more.
     assert [turn["tool_choice"] for turn in pretend_ai.turns][-2:] == ["auto", "none"]
+
+
+def test_an_ai_that_never_stops_asking_is_stopped(url, engine, pretend_ai):
+    pretend_ai.replies = [ask_for("get_revenue") for _ in range(MOST_ROUNDS + 1)]
+    assert say(url, engine).status_code == 503
+    assert len(pretend_ai.turns) == MOST_ROUNDS
 
 
 @pytest.mark.parametrize("reply", [OpenAIError("secret details"), AIMessage("  ")])

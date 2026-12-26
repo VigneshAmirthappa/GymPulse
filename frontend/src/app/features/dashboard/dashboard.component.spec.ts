@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import indiaFormat from '@angular/common/locales/en-IN';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Auth } from '../../shared/services/auth.service';
 import { Dashboard } from './dashboard.component';
 
@@ -15,7 +16,11 @@ describe('Dashboard', () => {
 
   function openAs(role: 'admin' | 'manager') {
     TestBed.configureTestingModule({
-      providers: [provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'en-IN' }],
+      providers: [
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: LOCALE_ID, useValue: 'en-IN' },
+      ],
     });
     const branch_id = role === 'admin' ? null : 1;
     TestBed.inject(Auth).user.set({ access_token: 'token', role, branch_id });
@@ -43,6 +48,8 @@ describe('Dashboard', () => {
     // All branches: no branch_id in the address
     backend.expectOne('/api/dashboard/kpis');
     backend.expectOne('/api/forecast/revenue');
+    backend.expectOne('/api/members?expiring_in_days=7&sort=expiry_date&limit=5');
+    backend.expectOne('/api/members?risk=high&active_only=true&sort=churn_score&limit=5');
     backend.expectOne('/api/branches').flush([
       { id: 1, name: 'Anna Nagar', city: 'Chennai' },
       { id: 2, name: 'Velachery', city: 'Chennai' },
@@ -57,12 +64,18 @@ describe('Dashboard', () => {
     backend.expectOne('/api/dashboard/kpis?branch_id=2');
     backend.expectOne('/api/forecast/revenue?branch_id=2');
     backend.expectOne('/api/targets/plan?branch_id=2');
+    backend.expectOne('/api/members?branch_id=2&expiring_in_days=7&sort=expiry_date&limit=5');
+    backend.expectOne(
+      '/api/members?branch_id=2&risk=high&active_only=true&sort=churn_score&limit=5',
+    );
 
     // And back to all branches
     await pick('All branches');
     expect(page.querySelector('mat-select')!.textContent).toContain('All branches');
     backend.expectOne('/api/dashboard/kpis');
     backend.expectOne('/api/forecast/revenue');
+    backend.expectOne('/api/members?expiring_in_days=7&sort=expiry_date&limit=5');
+    backend.expectOne('/api/members?risk=high&active_only=true&sort=churn_score&limit=5');
   });
 
   it('shows a manager the name of their branch, and no branch picker', async () => {
@@ -71,6 +84,10 @@ describe('Dashboard', () => {
     backend.expectOne('/api/dashboard/kpis?branch_id=1');
     backend.expectOne('/api/forecast/revenue?branch_id=1');
     backend.expectOne('/api/targets/plan?branch_id=1');
+    backend.expectOne('/api/members?branch_id=1&expiring_in_days=7&sort=expiry_date&limit=5');
+    backend.expectOne(
+      '/api/members?branch_id=1&risk=high&active_only=true&sort=churn_score&limit=5',
+    );
     backend.expectOne('/api/branches').flush([
       { id: 1, name: 'Anna Nagar', city: 'Chennai' },
       { id: 2, name: 'Velachery', city: 'Chennai' },

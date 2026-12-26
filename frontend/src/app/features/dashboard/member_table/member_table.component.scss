@@ -1,0 +1,41 @@
+mat-card {
+  height: 100%; // both cards end at the same line
+  box-sizing: border-box;
+  padding: 16px;
+}
+
+h3 {
+  margin: 0;
+  font: var(--mat-sys-title-medium);
+}
+
+// Lets the table scroll sideways on a small screen
+.table-box {
+  overflow-x: auto;
+}
+
+table {
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums; // digits line up under each other
+}
+
+th,
+td {
+  padding: 4px 20px 4px 0;
+  text-align: left;
+  white-space: nowrap; // names and dates stay on one line
+}
+
+.amount {
+  text-align: right;
+}
+
+// Keeps the link and the button as wide as their text
+a,
+button {
+  align-self: flex-start;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

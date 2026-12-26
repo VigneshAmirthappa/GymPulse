@@ -11,3 +11,11 @@
 h2 {
   margin: 0;
 }
+
+// Two tables side by side, or below each other on a small screen
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}

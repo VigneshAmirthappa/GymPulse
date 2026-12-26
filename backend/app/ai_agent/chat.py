@@ -7,8 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, StringConstraints
 
 from app.ai_agent.data_agent import DataNotAvailable
-from app.ai_agent.graph import ChatContext, chat_graph
-from app.ai_agent.router import Path
+from app.ai_agent.graph import ChatContext, ChatPath, chat_graph
 from app.auth.auth import bearer, get_current_user
 from app.rag.answer import NoRules, Source
 from app.rag.store import AINotAvailable
@@ -18,11 +17,12 @@ router = APIRouter(prefix="/chat", tags=["chat"])
 
 class ChatMessage(BaseModel):
     # strip_whitespace: a message of only spaces counts as empty
-    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+    # The input guard stops a message over 500 characters. 5000 only keeps huge texts away from the guard
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5000)]
 
 
 class ChatReply(BaseModel):
-    path: Path  # which path the router picked
+    path: ChatPath  # which path the router picked, or "blocked" if the input guard stopped the message
     answer: str
     sources: list[Source]  # the exact gym rules behind the answer; empty on the other paths
     campaign_id: int | None  # the saved messages that a person has to approve (see /campaigns)

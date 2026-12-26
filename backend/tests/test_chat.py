@@ -122,7 +122,7 @@ def test_the_ai_fails_or_sends_nothing(client, monkeypatch, reply):
     assert "secret details" not in response.text
 
 
-@pytest.mark.parametrize("message", ["", "   ", "a" * 501])
+@pytest.mark.parametrize("message", ["", "   ", "a" * 5001])
 def test_an_empty_or_too_long_message_is_refused(client, message):
     assert say(client, message).status_code == 422
 

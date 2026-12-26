@@ -1,26 +1,28 @@
-"""The LangGraph graph: which step runs after which (issues #16, #17 and #19).
+"""The LangGraph graph: which step runs after which (issues #16, #17, #19 and #21).
 
 LangGraph connects steps, like stations on a train line:
 - State: a small box of information that travels along. Each step reads it and adds to it.
 - Node:  one step, a normal Python function. It returns only what it wants to add to the state.
 - Edge:  the arrow from one step to the next.
 
-                    +-> rules -----+
-    START -> router +-> data ------+-> END
-                    +-> campaign --+
-                    +-> off_topic -+
+                                   +-> rules -----+
+    START -> input_guard -> router +-> data ------+-> END
+                  |                +-> campaign --+
+                  |                +-> off_topic -+
+                  +-> blocked --------------------+
 
 The data and campaign steps are AI agents: inside its step, each one runs its own loop with tools.
 """
 
 from dataclasses import dataclass
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
 from app.ai_agent.data_agent import ask_data_agent
+from app.ai_agent.guardrails import MOST_CHARACTERS, is_allowed
 from app.ai_agent.router import Path, pick_path
 from app.multi_agent.renewal_team import run_renewal_team
 from app.rag.answer import Source, answer_question
@@ -30,10 +32,18 @@ OFF_TOPIC = (
     "its members and revenue, and help with messages to members."
 )
 
+BLOCKED = (
+    "Sorry, I can't help with that message. "
+    f"Please ask a question about the gym, in at most {MOST_CHARACTERS} characters."
+)
+
+# The 4 paths the AI picks from and "blocked", which only the input guard can pick
+ChatPath = Path | Literal["blocked"]
+
 
 class ChatState(TypedDict, total=False):  # total=False: the box starts nearly empty and fills up
     message: str
-    path: Path
+    path: ChatPath
     answer: str
     sources: list[Source]  # the exact gym rules behind the answer; only the rules path has them
     data_messages: list[AnyMessage]  # the data path: the question, tool calls, tool results and answer
@@ -48,6 +58,17 @@ class ChatContext:
 
 
 # --- The steps (nodes) --------------------------------------------------------
+
+
+def input_guard_node(state: ChatState) -> ChatState:
+    """Check the message before any AI sees it."""
+    if is_allowed(state["message"]):
+        return {}  # nothing to add: go on to the router
+    return {"path": "blocked"}
+
+
+def blocked_node(state: ChatState) -> ChatState:
+    return {"answer": BLOCKED}  # a fixed text: no AI call
 
 
 def router_node(state: ChatState) -> ChatState:
@@ -78,7 +99,12 @@ def off_topic_node(state: ChatState) -> ChatState:
 # --- The arrows (edges) -------------------------------------------------------
 
 
-def chosen_path_edge(state: ChatState) -> Path:
+def after_guard_edge(state: ChatState) -> str:
+    """Tell LangGraph where to go after the input guard."""
+    return "blocked" if state.get("path") == "blocked" else "router"
+
+
+def chosen_path_edge(state: ChatState) -> ChatPath:
     """Tell LangGraph which step comes after the router."""
     return state["path"]
 
@@ -86,20 +112,25 @@ def chosen_path_edge(state: ChatState) -> Path:
 def build_graph():
     graph = StateGraph(ChatState, context_schema=ChatContext)
 
-    # 1. Add every node: its name, and the function to run. The names are the paths the AI picks from
+    # 1. Add every node: its name, and the function to run
+    graph.add_node("input_guard", input_guard_node)
+    graph.add_node("blocked", blocked_node)
     graph.add_node("router", router_node)
+    # These names are the paths the AI picks from
     graph.add_node("rules", rules_node)
     graph.add_node("data", data_node)
     graph.add_node("campaign", campaign_node)
     graph.add_node("off_topic", off_topic_node)
 
-    # 2. The chat always starts at the router
-    graph.add_edge(START, "router")
+    # 2. The chat always starts at the input guard. A blocked message never reaches the router
+    graph.add_edge(START, "input_guard")
+    graph.add_conditional_edges("input_guard", after_guard_edge, ["router", "blocked"])
 
     # 3. After the router, go to ONE of these steps; chosen_path_edge says which
     graph.add_conditional_edges("router", chosen_path_edge, ["rules", "data", "campaign", "off_topic"])
 
     # 4. After that step, the chat is finished
+    graph.add_edge("blocked", END)
     graph.add_edge("rules", END)
     graph.add_edge("data", END)
     graph.add_edge("campaign", END)

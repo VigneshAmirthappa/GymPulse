@@ -1,4 +1,4 @@
-"""The LangGraph graph: which step runs after which (issues #16, #17, #19 and #21).
+"""The LangGraph graph: which step runs after which (issues #16, #17, #19, #21 and #22).
 
 LangGraph connects steps, like stations on a train line:
 - State: a small box of information that travels along. Each step reads it and adds to it.
@@ -6,10 +6,12 @@ LangGraph connects steps, like stations on a train line:
 - Edge:  the arrow from one step to the next.
 
                                    +-> rules -----+
-    START -> input_guard -> router +-> data ------+-> END
-                  |                +-> campaign --+
-                  |                +-> off_topic -+
-                  +-> blocked --------------------+
+    START -> input_guard -> router +-> data ------+-> output_guard -> END
+                  |                +-> campaign --+                   |
+                  |                +-> off_topic ---------------------+
+                  +-> blocked ----------------------------------------+
+
+off_topic and blocked give a fixed text, so the output guard has nothing to check there.
 
 The data and campaign steps are AI agents: inside its step, each one runs its own loop with tools.
 """
@@ -22,10 +24,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
 from app.ai_agent.data_agent import ask_data_agent
-from app.ai_agent.guardrails import MOST_CHARACTERS, is_allowed
+from app.ai_agent.guardrails import MOST_CHARACTERS, hide_contacts, is_allowed
 from app.ai_agent.router import Path, pick_path
 from app.multi_agent.renewal_team import run_renewal_team
-from app.rag.answer import Source, answer_question
+from app.rag.answer import NOT_IN_RULES, Source, answer_question
 
 OFF_TOPIC = (
     "Sorry, I can't help with that. I can answer questions about the gym's rules, "
@@ -96,6 +98,15 @@ def off_topic_node(state: ChatState) -> ChatState:
     return {"answer": OFF_TOPIC}  # a fixed text: no second AI call needed
 
 
+def output_guard_node(state: ChatState) -> ChatState:
+    """Check the answer before the user sees it."""
+    if state["path"] == "rules":
+        if not state["sources"]:
+            return {"answer": NOT_IN_RULES}  # no rule = no proof, so we do not show the answer
+        return {}  # nothing to hide: this AI only sees the rules PDF, so a phone number is the gym's own
+    return {"answer": hide_contacts(state["answer"])}  # data and campaign are about real members
+
+
 # --- The arrows (edges) -------------------------------------------------------
 
 
@@ -121,6 +132,7 @@ def build_graph():
     graph.add_node("data", data_node)
     graph.add_node("campaign", campaign_node)
     graph.add_node("off_topic", off_topic_node)
+    graph.add_node("output_guard", output_guard_node)
 
     # 2. The chat always starts at the input guard. A blocked message never reaches the router
     graph.add_edge(START, "input_guard")
@@ -129,11 +141,14 @@ def build_graph():
     # 3. After the router, go to ONE of these steps; chosen_path_edge says which
     graph.add_conditional_edges("router", chosen_path_edge, ["rules", "data", "campaign", "off_topic"])
 
-    # 4. After that step, the chat is finished
+    # 4. An answer written by an AI goes past the output guard
+    graph.add_edge("rules", "output_guard")
+    graph.add_edge("data", "output_guard")
+    graph.add_edge("campaign", "output_guard")
+
+    # 5. Then the chat is finished
+    graph.add_edge("output_guard", END)
     graph.add_edge("blocked", END)
-    graph.add_edge("rules", END)
-    graph.add_edge("data", END)
-    graph.add_edge("campaign", END)
     graph.add_edge("off_topic", END)
 
     return graph.compile()

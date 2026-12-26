@@ -54,3 +54,5 @@ guardrails-ai==0.11.0
 guardrails-ai-ban-list==0.1.0
 # Its rule for the length of a message
 guardrails-ai-valid-length==0.1.0
+# Output guard (issue #22): finds phone numbers in an answer, so we can hide them
+phonenumbers==9.0.46

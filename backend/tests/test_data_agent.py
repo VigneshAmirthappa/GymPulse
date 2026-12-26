@@ -65,7 +65,7 @@ def test_the_ai_gets_the_same_numbers_as_the_dashboard(url, engine, pretend_ai, 
     pretend_ai.replies = [ask_for("get_branch_summary"), AIMessage("Here are your numbers.")]
     response = say(url, engine, email)
     assert response.status_code == 200
-    assert response.json() == {"path": "data", "answer": "Here are your numbers.", "sources": []}
+    assert response.json() == {"path": "data", "answer": "Here are your numbers.", "sources": [], "campaign_id": None}
 
     dashboard = httpx.get(f"{url}/dashboard/kpis", headers=headers(token_for(engine, email))).json()
     [result] = tool_results(pretend_ai.turns[1])

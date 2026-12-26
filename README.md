@@ -219,7 +219,7 @@ MCP (Model Context Protocol) is a standard way to give tools to an AI. AI agents
 | `save_campaign_drafts` | saves messages the AI wrote for members of one branch, always as **draft** |
 | `mark_campaign_sent` | notes that a campaign was sent. It sends nothing itself, and refuses a campaign that a person has not approved |
 
-The last 2 tools change data; the others only read. No tool can approve a message: only a person can. There is no API or screen for approving yet, so for now `mark_campaign_sent` refuses every new campaign.
+The last 2 tools change data; the others only read. No tool can approve a message: only a person can. See [Approving messages](#approving-messages).
 
 - The agent sends the same login token as the API: `Authorization: Bearer <token>`. No token, or an expired one, gives **401**.
 - The role and branch come from that token, never from the AI. If a manager's agent asks for another branch, the tool refuses and says why.
@@ -232,7 +232,7 @@ The last 2 tools change data; the others only read. No tool can approve a messag
 |---|---|---|
 | `rules` | "Can I pause my plan?" | the same answer as `POST /rules/ask`, with the exact rules in `sources` |
 | `data` | "How much did we earn this month?" | the **data agent** looks it up with the MCP tools and explains it |
-| `campaign` | "Write renewal messages for members ending this week" | the **renewal team** writes them and saves them as drafts. Nothing is sent |
+| `campaign` | "Write renewal messages for members ending this week" | the **renewal team** writes them and saves them as drafts. Nothing is sent: a person has to [approve](#approving-messages) them first |
 | `off_topic` | "What is the capital of France?" | a polite refusal |
 
 The AI fills in a form that only allows these 4 paths, so it cannot invent another one. The reply says which path was taken. The message is sent to the AI service. No key gives **503**; a question about the rules before a PDF is uploaded gives **404**.
@@ -242,6 +242,21 @@ To check the real AI with 25 sample messages, some misspelled or tricky:
 ```bash
 docker compose exec api python -m app.ai_agent.check_router
 ```
+
+### Approving messages
+
+The renewal team only writes drafts. They stay in the database until **a person approves them**, also if that takes days. The reply of `POST /chat` has the `campaign_id`.
+
+| Step | Call |
+|---|---|
+| 1. Read the messages | `GET /campaigns` (or `GET /campaigns?status=draft`) |
+| 2. Change, approve or reject each one | `PATCH /campaigns/{id}/drafts/{draft_id}` with `{"message": "new text"}`, `{"decision": "approved"}`, `{"decision": "rejected"}`, or a text and a decision together |
+| 3. Send the approved ones yourself, for example with WhatsApp | GymPulse sends nothing |
+| 4. Note that they were sent | `POST /campaigns/{id}/sent` |
+
+- **Unapproved messages can never be marked as sent.** Every message needs a decision, and at least one must be approved. If not, the answer is **409**. The MCP tool `mark_campaign_sent` uses the same check.
+- **A changed text has to be approved again**, unless you approve it in the same call. The code does not check a text that you change yourself.
+- **Who can approve:** the admin, or the manager of that branch. The database keeps who approved each message, and when.
 
 ### Data agent
 
@@ -355,6 +370,7 @@ GymPulse/
     │   ├── management/     running the gym: members, setup and dashboard
     │   │   ├── members.py  GET /members (filtered by branch)
     │   │   ├── member_import.py  member upload from Excel, PDF and Word
+    │   │   ├── campaigns.py  /campaigns API: read, change and approve the messages the AI wrote
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
     │   ├── ai_agent/       the assistant
@@ -397,6 +413,7 @@ GymPulse/
         ├── test_rules_api.py  /rules API: uploading the PDF, bad files, admin only
         ├── test_answer.py  rule answers: sources, "not in the rules", no key (with a pretend AI)
         ├── test_mcp.py     MCP server: login check, tools, branch filter (with a real MCP client)
+        ├── test_campaigns.py  approving messages: only a person can, and only approved ones are marked as sent
         ├── test_chat.py    router, graph and POST /chat (with a pretend AI)
         ├── test_data_agent.py  the data agent with the real MCP tools (and a pretend AI)
         ├── test_renewal_team.py  the renewal team's tools with the real MCP server (and a pretend AI)

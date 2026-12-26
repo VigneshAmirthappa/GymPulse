@@ -216,7 +216,7 @@ class Campaign(Base):
     created_at: Mapped[datetime] = created_at_column()
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
-    drafts: Mapped[list["CampaignDraft"]] = relationship(back_populates="campaign")
+    drafts: Mapped[list["CampaignDraft"]] = relationship(back_populates="campaign", order_by="CampaignDraft.id")
 
 
 class CampaignDraft(Base):
@@ -237,3 +237,8 @@ class CampaignDraft(Base):
     created_at: Mapped[datetime] = created_at_column()
 
     campaign: Mapped[Campaign] = relationship(back_populates="drafts")
+    member: Mapped[Member] = relationship(lazy="selectin")  # selectin: get all members in one query
+
+    @property
+    def member_name(self) -> str:
+        return self.member.full_name

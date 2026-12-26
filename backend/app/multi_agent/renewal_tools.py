@@ -179,4 +179,5 @@ async def save_drafts(
         run_context, "save_campaign_drafts", branch_id=branch_id, campaign_type=campaign_type, messages=messages
     )
     notes["saved"] = [draft["member_id"] for draft in messages]
+    notes["campaign_id"] = campaign["campaign_id"]
     return f"Saved {campaign['drafts_saved']} drafts as campaign {campaign['campaign_id']}"

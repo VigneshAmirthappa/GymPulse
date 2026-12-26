@@ -25,6 +25,7 @@ class ChatReply(BaseModel):
     path: Path  # which path the router picked
     answer: str
     sources: list[Source]  # the exact gym rules behind the answer; empty on the other paths
+    campaign_id: int | None  # the saved messages that a person has to approve (see /campaigns)
 
 
 @router.post("", response_model=ChatReply, dependencies=[Depends(get_current_user)])
@@ -41,4 +42,9 @@ async def chat(
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(error)) from None
     except (AINotAvailable, DataNotAvailable) as error:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from None
-    return ChatReply(path=result["path"], answer=result["answer"], sources=result.get("sources", []))
+    return ChatReply(
+        path=result["path"],
+        answer=result["answer"],
+        sources=result.get("sources", []),
+        campaign_id=result.get("campaign_id"),
+    )

@@ -145,7 +145,7 @@ async def ask_team(request: str, token: str) -> tuple[TeamRunOutput, dict]:
     if not settings.llm_api_key:
         raise AINotAvailable("The AI is not set up yet: add LLM_API_KEY to the .env file")
 
-    notes = {"request": request, "members": {}, "rules": [], "saved": []}  # saved = member ids
+    notes = {"request": request, "members": {}, "rules": [], "saved": [], "campaign_id": None}  # saved = member ids
     result = await renewal_team.arun(
         f"The user's request:\n{request}\n\n(Today is {get_today():%A %d %B %Y}.)",
         dependencies={"token": token, "notes": notes},  # only for the tools
@@ -155,15 +155,15 @@ async def ask_team(request: str, token: str) -> tuple[TeamRunOutput, dict]:
     return result, notes
 
 
-async def run_renewal_team(request: str, token: str) -> str:
-    """Give the request to the team, and return the answer for the user."""
+async def run_renewal_team(request: str, token: str) -> tuple[str, int | None]:
+    """Give the request to the team. Return the answer for the user, and the id of the saved campaign."""
     result, notes = await ask_team(request, token)
     if not notes["saved"]:
-        return f"{result.content}\n\nNo drafts were saved."
+        return f"{result.content}\n\nNo drafts were saved.", None
 
     # The AI can make mistakes, so our own code says what was really saved
     answer = f"{result.content}\n\n{len(notes['saved'])} draft(s) saved. Nothing was sent: a person has to approve them first."
     left_out = [member["name"] for member_id, member in notes["members"].items() if member_id not in notes["saved"]]
     if left_out:
         answer += f"\nNo message was saved for: {', '.join(left_out)}."
-    return answer
+    return answer, notes["campaign_id"]

@@ -13,7 +13,7 @@ How a call works:
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal
 
@@ -31,6 +31,7 @@ from starlette.concurrency import run_in_threadpool
 from app.auth.auth import allowed_branch_id, user_from_token
 from app.connection.database import engine
 from app.helpers.models import Branch, Campaign, CampaignDraft, Member, Payment, Plan, PTPackage, User
+from app.management.campaigns import NotApproved, set_as_sent
 from app.management.dashboard import KPIs, count_members, get_today, kpis, revenue_between
 from app.ml.forecast import RevenueForecast, revenue_forecast
 from app.ml.planner import PlanOut, target_plan
@@ -449,25 +450,14 @@ def mark_campaign_sent(campaign_id: int) -> SentCampaign:
             raise ToolError(f"There is no campaign {campaign_id} that you can see")
         if campaign.status == "sent":
             raise ToolError(f"Campaign {campaign_id} was already marked as sent")
-        if campaign.status != "approved":
-            raise ToolError(f"Campaign {campaign_id} is not approved yet: a person has to approve it first")
 
-        # Check the messages too: each one must be approved by someone, or rejected.
-        to_send = [draft for draft in campaign.drafts if draft.status == "approved" and draft.approved_by]
-        rejected = [draft for draft in campaign.drafts if draft.status == "rejected"]
-        if len(to_send) + len(rejected) < len(campaign.drafts):
-            raise ToolError(f"Campaign {campaign_id} still has messages that nobody has approved or rejected")
-        if not to_send:
-            raise ToolError(f"Campaign {campaign_id} has no approved messages")
-
-        sent_at = datetime.now(UTC)
-        campaign.status = "sent"
-        campaign.sent_at = sent_at
-        for draft in to_send:
-            draft.status = "sent"
+        try:
+            messages_sent = set_as_sent(campaign)  # checks that a person approved every message
+        except NotApproved as error:
+            raise ToolError(str(error)) from None
         session.commit()
         return SentCampaign(
-            campaign_id=campaign_id, status="sent", sent_at=sent_at, messages_sent=len(to_send)
+            campaign_id=campaign_id, status="sent", sent_at=campaign.sent_at, messages_sent=messages_sent
         )
 
 

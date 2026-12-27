@@ -1,0 +1,4 @@
+# Not copied into the Docker image: it installs and builds its own
+node_modules
+dist
+.angular

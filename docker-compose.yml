@@ -1,4 +1,4 @@
-# Runs the whole GymPulse backend with one command: docker compose up
+# Runs all of GymPulse (database, API and screens) with one command: docker compose up
 # Values like ${POSTGRES_USER:-gympulse} come from the .env file if it exists,
 # otherwise the default after ":-" is used.
 
@@ -49,6 +49,16 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  # The screens (Angular). Open http://localhost:8080
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_started
+        restart: true  # when compose replaces the api, restart this too, so it finds the new one
 
 volumes:
   db_data:

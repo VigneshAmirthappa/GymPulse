@@ -1,0 +1,85 @@
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { AiAssistant } from './ai_assistant.component';
+
+const CHAT_URL = '/api/chat';
+
+describe('AiAssistant', () => {
+  let fixture: ComponentFixture<AiAssistant>;
+  let page: HTMLElement;
+  let box: HTMLInputElement;
+  let sendButton: HTMLButtonElement;
+  let backend: HttpTestingController; // pretend backend, so no AI is called
+
+  const reply = { path: 'rules', answer: 'Yes, for 30 days.', sources: [], campaign_id: null };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
+    fixture = TestBed.createComponent(AiAssistant);
+    page = fixture.nativeElement;
+    backend = TestBed.inject(HttpTestingController);
+    fixture.detectChanges(); // show the page
+    box = page.querySelector('input')!;
+    sendButton = page.querySelector('button')!;
+  });
+
+  function type(text: string) {
+    box.value = text;
+    box.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  function ask(text: string) {
+    type(text);
+    sendButton.click();
+    fixture.detectChanges();
+  }
+
+  function shownMessages() {
+    return Array.from(page.querySelectorAll('.message')).map((message) => message.textContent);
+  }
+
+  it('cannot send an empty question', () => {
+    expect(sendButton.disabled).toBe(true);
+    type('   ');
+    expect(sendButton.disabled).toBe(true);
+    type('Hello');
+    expect(sendButton.disabled).toBe(false);
+    expect(box.maxLength).toBe(500);
+  });
+
+  it('shows the question at once, then the answer', async () => {
+    ask(' Can I freeze my plan? ');
+    const request = backend.expectOne(CHAT_URL);
+    expect(request.request.body).toEqual({ message: 'Can I freeze my plan?' });
+    expect(shownMessages()).toEqual(['Can I freeze my plan?']);
+    expect(page.textContent).toContain('Thinking...');
+    expect(box.value).toBe('');
+    expect(box.readOnly).toBe(true);
+
+    request.flush(reply);
+    await vi.waitFor(() =>
+      expect(shownMessages()).toEqual(['Can I freeze my plan?', 'Yes, for 30 days.']),
+    );
+    await fixture.whenStable();
+    expect(page.textContent).not.toContain('Thinking...');
+    expect(box.readOnly).toBe(false);
+  });
+
+  it('puts the question back in the box when it fails', async () => {
+    ask('Can I freeze my plan?');
+    const error = { status: 503, statusText: 'Error' };
+    backend.expectOne(CHAT_URL).flush({ detail: 'The AI is not set up yet' }, error);
+    await vi.waitFor(() =>
+      expect(page.querySelector('[role=alert]')!.textContent).toContain('not set up yet'),
+    );
+    await fixture.whenStable();
+    expect(shownMessages()).toEqual([]);
+    expect(box.value).toBe('Can I freeze my plan?');
+
+    sendButton.click();
+    fixture.detectChanges();
+    backend.expectOne(CHAT_URL); // sent again
+    expect(page.querySelector('[role=alert]')).toBeNull();
+  });
+});

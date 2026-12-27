@@ -1,0 +1,15 @@
+// The assistant's reply, from backend/app/ai_agent/chat.py
+export interface ChatReply {
+  path: 'rules' | 'data' | 'campaign' | 'off_topic' | 'blocked'; // who answered
+  answer: string;
+  sources: RuleSource[]; // the gym rules behind the answer; often empty
+  campaign_id: number | null; // set when the assistant wrote messages to approve
+}
+
+// One gym rule, word for word from the rules PDF
+export interface RuleSource {
+  rule: string; // its number, such as "4.2"
+  section: string;
+  page: number;
+  text: string;
+}

@@ -1,0 +1,61 @@
+.title {
+  margin: 0 0 16px;
+}
+
+.card-container {
+  padding: 16px;
+
+  // The reversed direction keeps the newest message in view
+  .scroll-sub-container {
+    display: flex;
+    flex-direction: column-reverse;
+    height: 55vh;
+    overflow-y: auto;
+
+    .messages-sub-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: auto; // a short conversation starts at the top
+
+      .message {
+        align-self: flex-start;
+        max-width: 75%;
+        margin: 0;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: var(--mat-sys-surface-container-high);
+        white-space: pre-line; // keeps the line breaks of a list
+        overflow-wrap: anywhere; // a very long word does not stick out
+
+        // The user's own messages: right side, blue
+        &.from-user {
+          align-self: flex-end;
+          background: var(--mat-sys-primary-container);
+          color: var(--mat-sys-on-primary-container);
+        }
+      }
+
+      .hint {
+        margin: 0;
+        color: var(--mat-sys-on-surface-variant);
+      }
+    }
+  }
+
+  .error {
+    margin: 16px 0 0;
+    color: var(--mat-sys-error);
+  }
+
+  .form-sub-container {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+
+    .question-box {
+      flex: 1;
+    }
+  }
+}

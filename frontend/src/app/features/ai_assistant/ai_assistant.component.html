@@ -1,2 +1,30 @@
-<h2>AI Assistant</h2>
-<p>The chat with the AI assistant will be here.</p>
+<h2 class="title">AI Assistant</h2>
+
+<mat-card class="card-container">
+  <div class="scroll-sub-container" tabindex="0" role="log" aria-label="Conversation">
+    <div class="messages-sub-container">
+      @for (message of messages(); track $index) {
+        <p class="message" [class.from-user]="message.from === 'user'">{{ message.text }}</p>
+      } @empty {
+        <p class="hint">Ask about the gym rules, your members or your numbers.</p>
+      }
+      @if (waiting()) {
+        <p class="hint">Thinking...</p>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <form class="form-sub-container" [formRoot]="chatForm">
+    <mat-form-field class="question-box" subscriptSizing="dynamic">
+      <mat-label>Your question</mat-label>
+      <input matInput autocomplete="off" [formField]="chatForm.message" />
+    </mat-form-field>
+    <button matButton="filled" type="submit" [disabled]="waiting() || !question().message.trim()">
+      Send
+    </button>
+  </form>
+</mat-card>

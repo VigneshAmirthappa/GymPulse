@@ -2,9 +2,10 @@
 
 A campaign is a group of messages. A draft is one message, for one member.
 
-    1. GET   /campaigns                         read the messages
-    2. PATCH /campaigns/{id}/drafts/{draft_id}  change, approve or reject one message
-    3. POST  /campaigns/{id}/sent               say "I have sent the approved messages"
+    1. POST  /campaigns/run                     ask the AI team to write messages
+    2. GET   /campaigns                         read the messages
+    3. PATCH /campaigns/{id}/drafts/{draft_id}  change, approve or reject one message
+    4. POST  /campaigns/{id}/sent               say "I have sent the approved messages"
 
 GymPulse sends nothing itself. The AI has no tool for approving, so only a person can do it.
 """
@@ -13,13 +14,18 @@ from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth.auth import allowed_branch_id, get_current_user
+from app.ai_agent.guardrails import hide_contacts
+from app.auth.auth import allowed_branch_id, bearer, get_current_user
 from app.connection.database import get_session
-from app.helpers.models import Campaign, CampaignDraft, User
+from app.helpers.models import Branch, Campaign, CampaignDraft, User
+from app.multi_agent.renewal_team import run_renewal_team
+from app.multi_agent.renewal_tools import CampaignType
+from app.rag.store import AINotAvailable
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 
@@ -53,6 +59,26 @@ class DraftChange(BaseModel):
 
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)] | None = None
     decision: Literal["approved", "rejected"] | None = None
+
+
+class TeamRequest(BaseModel):
+    """What the AI team should write, and for which branch."""
+
+    branch_id: int
+    campaign_type: CampaignType
+
+
+class TeamResult(BaseModel):
+    campaign_id: int | None  # the saved messages; None = nothing was saved
+    answer: str  # what the team says, such as why it wrote nothing
+
+
+# The request in words, because the team reads plain text
+TEAM_REQUESTS = {
+    "renewal": "Write renewal messages",
+    "pt": "Write messages that suggest personal training",
+    "upgrade": "Write messages that suggest a longer plan",
+}
 
 
 class NotApproved(Exception):
@@ -90,6 +116,31 @@ def find_unsent_campaign(campaign_id: int, user: User, session: Session, lock: b
     if campaign.status == "sent":
         raise HTTPException(status.HTTP_409_CONFLICT, "This campaign was already sent")
     return campaign
+
+
+@router.post("/run", response_model=TeamResult)
+async def run_team(
+    body: TeamRequest,
+    user: User = Depends(get_current_user),
+    login: HTTPAuthorizationCredentials = Depends(bearer),
+    session: Session = Depends(get_session),
+):
+    """Ask the AI team to write messages to members whose membership ends in the next 7 days.
+    They are saved as drafts, for a person to check. This uses the paid AI, and can take a minute or more."""
+    branch = session.get(Branch, allowed_branch_id(user, body.branch_id))
+    if branch is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"There is no branch {body.branch_id}")
+
+    request = (
+        f"{TEAM_REQUESTS[body.campaign_type]} to the members of the {branch.name} branch "
+        "whose membership ends in the next 7 days."
+    )
+    try:
+        # The team uses the user's own login, so a manager only reaches their own branch
+        answer, campaign_id = await run_renewal_team(request, login.credentials)
+    except AINotAvailable as error:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from None
+    return TeamResult(campaign_id=campaign_id, answer=hide_contacts(answer))
 
 
 @router.get("", response_model=list[CampaignOut])

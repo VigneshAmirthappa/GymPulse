@@ -1,0 +1,41 @@
+<mat-card class="card-container">
+  <h3 class="card-title">Write new messages</h3>
+  <p class="text">
+    The AI team writes to high-risk members whose membership ends in the next 7 days. Nothing is
+    sent: you check every message first.
+  </p>
+
+  <div class="choices-sub-container">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Kind of message</mat-label>
+      <mat-select [(value)]="type" [disabled]="running()">
+        @for (name of typeNames; track name) {
+          <mat-option [value]="name">{{ types[name] }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    <!-- The team writes for one branch at a time -->
+    @let branchId = branch().id;
+    @if (branchId === null) {
+      <p class="text">Pick a branch first.</p>
+    } @else {
+      <button matButton="filled" type="button" [disabled]="running()" (click)="run(branchId)">
+        {{ running() ? 'Writing...' : 'Run AI team' }}
+      </button>
+    }
+  </div>
+
+  @if (running()) {
+    <p class="text" role="status">This can take a minute or more. Please stay on this page.</p>
+    <mat-progress-bar mode="indeterminate" aria-label="The AI team is writing" />
+  }
+
+  @if (result()) {
+    <p class="text result" role="status">{{ result() }}</p>
+  }
+
+  @if (error()) {
+    <p class="text error" role="alert">{{ error() }}</p>
+  }
+</mat-card>

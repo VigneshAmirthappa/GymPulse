@@ -162,6 +162,47 @@ def test_a_message_of_another_campaign_is_not_found(send, campaign):
     assert send("PATCH", f"/campaigns/{other}/drafts/{draft_id}", decision="approved").status_code == 404
 
 
+def run_team(send, user=MANAGER, branch_id=ANNA_NAGAR, campaign_type="renewal"):
+    return send("POST", "/campaigns/run", user, branch_id=branch_id, campaign_type=campaign_type)
+
+
+@pytest.mark.parametrize("user", [MANAGER, ADMIN])
+def test_the_button_runs_the_team_and_saves_drafts(send, engine, user):
+    response = run_team(send, user)
+    assert response.status_code == 200
+    assert statuses(engine, response.json()["campaign_id"]) == ("draft", ["draft", "draft"])
+
+
+@pytest.mark.parametrize("campaign_type, words", [
+    ("renewal", "renewal messages"), ("pt", "personal training"), ("upgrade", "a longer plan"),
+])
+def test_the_team_is_told_the_branch_and_the_kind(send, monkeypatch, campaign_type, words):
+    asked = []
+
+    async def arun(text, dependencies):
+        asked.append(dependencies["notes"]["request"])
+        return SimpleNamespace(content="No members. Call 9876543210", status=RunStatus.completed)
+
+    monkeypatch.setattr(renewal_team, "renewal_team", SimpleNamespace(arun=arun))
+    result = run_team(send, campaign_type=campaign_type).json()
+    assert words in asked[0] and "Anna Nagar" in asked[0] and "7 days" in asked[0]
+    assert result["campaign_id"] is None and "No members" in result["answer"]
+    assert "9876543210" not in result["answer"]  # contact details are hidden, as in the chat
+
+
+def test_the_team_only_runs_for_a_branch_you_may_see(send):
+    assert run_team(send, OTHER_MANAGER).status_code == 403
+    assert run_team(send, ADMIN, branch_id=999).status_code == 404
+    assert run_team(send, campaign_type="birthday").status_code == 422
+
+
+def test_the_button_says_when_the_ai_is_not_set_up(send, monkeypatch):
+    monkeypatch.setattr(settings, "llm_api_key", "")
+    response = run_team(send)
+    assert response.status_code == 503 and "LLM_API_KEY" in response.json()["detail"]
+
+
 def test_you_must_be_logged_in(url):
+    assert httpx.post(f"{url}/campaigns/run").status_code == 401
     assert httpx.get(f"{url}/campaigns").status_code == 401
     assert httpx.post(f"{url}/campaigns/1/sent").status_code == 401

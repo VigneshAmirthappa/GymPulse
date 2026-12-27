@@ -3,6 +3,8 @@
   <app-branch-picker (picked)="branch.set($event)" />
 </div>
 
+<app-run-team [branch]="branch()" (saved)="campaigns.reload()" />
+
 @if (campaigns.isLoading()) {
   <mat-progress-bar mode="indeterminate" aria-label="Loading the campaigns" />
 }
@@ -137,6 +139,6 @@
       }
     </mat-card>
   } @empty {
-    <p>No messages yet. Ask the AI Assistant to write some.</p>
+    <p>No messages yet. Pick a branch and run the AI team to write some.</p>
   }
 }

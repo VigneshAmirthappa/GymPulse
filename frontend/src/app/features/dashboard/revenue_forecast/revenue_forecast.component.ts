@@ -9,7 +9,7 @@ import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant'
 import { branchRequest } from '../../../shared/helpers/branch_request.helper';
 import { RevenueForecastReply } from '../../../shared/interfaces/revenue_forecast_reply.interface';
 import { RupeesPipe } from '../../../shared/pipes/rupees.pipe';
-import { forecastChart } from './forecast_chart.helper';
+import { forecastChart } from '../../../shared/helpers/forecast_chart.helper';
 
 // Chart of expected revenue up to the end of next quarter
 @Component({

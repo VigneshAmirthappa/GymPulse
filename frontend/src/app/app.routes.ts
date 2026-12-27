@@ -3,7 +3,6 @@ import { AiAssistant } from './features/ai_assistant/ai_assistant.component';
 import { Campaigns } from './features/campaigns/campaigns.component';
 import { Dashboard } from './features/dashboard/dashboard.component';
 import { Login } from './features/login/login.component';
-import { Members } from './features/members/members.component';
 import { Settings } from './features/settings/settings.component';
 import { adminGuard } from './shared/guards/admin.guard';
 import { authGuard } from './shared/guards/auth.guard';
@@ -14,7 +13,13 @@ export const routes: Routes = [
   { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
   { path: 'login', component: Login },
   { path: 'dashboard', component: Dashboard, canActivate: [authGuard] },
-  { path: 'members', component: Members, canActivate: [authGuard] },
+  // Downloaded only when opened, because the table package is big
+  {
+    path: 'members',
+    loadComponent: () =>
+      import('./features/members/members.component').then((file) => file.Members),
+    canActivate: [authGuard],
+  },
   { path: 'ai-assistant', component: AiAssistant, canActivate: [authGuard] },
   { path: 'campaigns', component: Campaigns, canActivate: [authGuard] },
   { path: 'settings', component: Settings, canActivate: [authGuard, adminGuard] },

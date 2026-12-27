@@ -19,6 +19,8 @@
     "@angular/material": "^22.3.5",
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
+    "ag-grid-angular": "^37.0.0",
+    "ag-grid-community": "^37.0.0",
     "echarts": "^6.1.0",
     "ngx-echarts": "^22.0.0",
     "rxjs": "~7.8.0",

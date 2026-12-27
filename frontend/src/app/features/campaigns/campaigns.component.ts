@@ -16,6 +16,7 @@ import { branchRequest, errorMessage } from '../../shared/helpers/http.helper';
 import { Campaign, CampaignDraft, DraftChange } from '../../shared/interfaces/campaign.interface';
 import { PickedBranch } from '../../shared/interfaces/branch.interface';
 import { Auth } from '../../shared/services/auth.service';
+import { RunTeam } from './run_team/run_team.component';
 
 // The messages the AI wrote, for a person to check
 @Component({
@@ -30,6 +31,7 @@ import { Auth } from '../../shared/services/auth.service';
     MatIconModule,
     MatInputModule,
     MatProgressBarModule,
+    RunTeam,
   ],
   selector: 'app-campaigns',
   styleUrl: './campaigns.component.scss',

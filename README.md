@@ -276,7 +276,7 @@ Contact details in a `rules` answer are not hidden: that AI only sees your rules
 
 ### Approving messages
 
-The renewal team only writes drafts. They stay in the database until **a person approves them**, also if that takes days. The reply of `POST /chat` has the `campaign_id`.
+The renewal team only writes drafts. Ask for them in the chat, or with `POST /campaigns/run` and `{"branch_id": 1, "campaign_type": "renewal"}` (or `pt`, `upgrade`): that is the **Run AI team** button on the Campaigns page. They stay in the database until **a person approves them**, also if that takes days. The reply of `POST /chat` has the `campaign_id`.
 
 | Step | Call |
 |---|---|
@@ -401,7 +401,7 @@ GymPulse/
     │   ├── management/     running the gym: members, setup and dashboard
     │   │   ├── members.py  GET /members (filtered by branch)
     │   │   ├── member_import.py  member upload from Excel, PDF and Word
-    │   │   ├── campaigns.py  /campaigns API: read, change and approve the messages the AI wrote
+    │   │   ├── campaigns.py  /campaigns API: run the AI team, read, change and approve the messages the AI wrote
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
     │   ├── ai_agent/       the assistant

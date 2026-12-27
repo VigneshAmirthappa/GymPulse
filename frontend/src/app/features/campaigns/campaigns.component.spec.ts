@@ -1,7 +1,9 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Campaign } from '../../shared/interfaces/campaign.interface';
 import { Campaigns } from './campaigns.component';
+import { RunTeam } from './run_team/run_team.component';
 
 describe('Campaigns', () => {
   let fixture: ComponentFixture<Campaigns>;
@@ -52,7 +54,7 @@ describe('Campaigns', () => {
   it('shows each campaign with its messages', async () => {
     backend.expectOne('/api/campaigns').flush([campaign]);
     await fixture.whenStable();
-    expect(texts('.card-title')).toEqual(['Personal training · Velachery']);
+    expect(texts('.campaign-sub-container .card-title')).toEqual(['Personal training · Velachery']);
     expect(texts('.created')).toEqual(['Written on 26 Dec 2026']);
     expect(texts('.member-name')).toEqual(['Asha', 'Ravi']);
     expect(texts('.message')).toEqual(['Hi Asha', 'Hi Ravi']);
@@ -67,6 +69,16 @@ describe('Campaigns', () => {
     backend.expectOne('/api/campaigns?branch_id=3').flush([]);
     await fixture.whenStable();
     expect(page.textContent).toContain('No messages yet');
+  });
+
+  it('loads again when the AI team saved new messages', async () => {
+    backend.expectOne('/api/campaigns').flush([]);
+    await fixture.whenStable();
+    fixture.debugElement.query(By.directive(RunTeam)).componentInstance.saved.emit();
+    fixture.detectChanges();
+    backend.expectOne('/api/campaigns').flush([campaign]);
+    await fixture.whenStable();
+    expect(texts('.member-name')).toEqual(['Asha', 'Ravi']);
   });
 
   it('shows an error, and can try again', async () => {

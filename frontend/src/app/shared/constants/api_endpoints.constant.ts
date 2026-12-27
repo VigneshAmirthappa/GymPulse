@@ -26,6 +26,7 @@ export const API_ENDPOINTS = {
 
   // Campaigns page
   campaigns: `${API_BASE}/campaigns`, // the messages the AI wrote, newest first
+  runTeam: `${API_BASE}/campaigns/run`, // asks the AI team to write messages
   // One message, to approve or reject it
   campaignDraft: (campaignId: number, draftId: number) =>
     `${API_BASE}/campaigns/${campaignId}/drafts/${draftId}`,

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, pattern, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,7 +10,7 @@ import { errorMessage } from '../../../shared/helpers/error_message.helper';
 import { Branch } from '../../../shared/interfaces/branch.interface';
 import { NewBranch } from '../../../shared/interfaces/new_branch.interface';
 
-// Admin adds a branch
+// Admin adds a branch, or changes one
 @Component({
   imports: [FormField, FormRoot, MatButtonModule, MatFormFieldModule, MatInputModule],
   selector: 'app-branch-form',
@@ -20,14 +20,20 @@ import { NewBranch } from '../../../shared/interfaces/new_branch.interface';
 export class BranchForm {
   private http = inject(HttpClient);
 
-  // Tells the list to load again
-  saved = output<void>();
+  // The branch to change; null adds a new one
+  oldBranch = input<Branch | null>(null);
 
-  // What the admin types
-  branch = signal<NewBranch>({ name: '', city: '' });
+  saved = output<void>(); // tells the list to load again
+  cancelled = output<void>(); // tells the list to close this form
+
+  // What the admin types; starts with the old name and city
+  branch = linkedSignal<NewBranch>(() => ({
+    name: this.oldBranch()?.name ?? '',
+    city: this.oldBranch()?.city ?? '',
+  }));
 
   message = signal(''); // shown after a branch was added
-  error = signal(''); // why the branch was not added
+  error = signal(''); // why the branch was not saved
 
   // Form rules and submit action
   branchForm = form(
@@ -44,16 +50,21 @@ export class BranchForm {
   private async save() {
     const { name, city } = this.branch();
     const newBranch = { name: name.trim(), city: city.trim() || null }; // null means no city
+    const oldBranch = this.oldBranch();
     this.message.set('');
     this.error.set('');
     try {
-      const httpRequest = this.http.post<Branch>(API_ENDPOINTS.branches, newBranch);
-      const added = await firstValueFrom(httpRequest);
-      this.message.set(`${added.name} was added.`);
-      this.branchForm().reset({ name: '', city: '' });
+      const httpRequest = oldBranch
+        ? this.http.patch<Branch>(API_ENDPOINTS.branch(oldBranch.id), newBranch)
+        : this.http.post<Branch>(API_ENDPOINTS.branches, newBranch);
+      const result = await firstValueFrom(httpRequest);
+      if (!oldBranch) {
+        this.message.set(`${result.name} was added.`);
+        this.branchForm().reset({ name: '', city: '' }); // ready for the next one
+      }
       this.saved.emit();
     } catch (error) {
-      this.error.set(errorMessage(error, 'Could not add the branch. Please try again.'));
+      this.error.set(errorMessage(error, 'Could not save the branch. Please try again.'));
     }
   }
 }

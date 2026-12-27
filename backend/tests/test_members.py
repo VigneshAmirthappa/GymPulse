@@ -67,6 +67,13 @@ def test_without_filters_everyone_is_listed_by_id(client):
     assert names(client, "/members") == [member[0] for member in MEMBERS]
 
 
+def test_every_member_comes_with_their_branch_name(client):
+    found = {member["full_name"]: member["branch_name"] for member in client.get("/members").json()}
+
+    assert found["Ends today"] == "Anna Nagar"
+    assert found["Other branch"] == "Tambaram"
+
+
 def test_active_only_leaves_out_ended_memberships(client):
     assert "Ended yesterday" not in names(client, "/members?active_only=true")
     assert "Ends today" in names(client, "/members?active_only=true")  # today still counts

@@ -147,6 +147,15 @@ A payment that is already saved, or is twice in the file, is a bad row, so uploa
 
 Try it with `backend/samples/payments.xlsx` (6 good rows, 3 bad rows) after importing `members.xlsx` into the same branch.
 
+## Saved files
+
+The **Settings** page lists every saved file of members and payments, each with a **Delete** button. In the API: `GET /uploads?kind=members` (or `payments`) and `DELETE /uploads/{id}`. A manager only reaches the files of their own branch. The file itself is not kept, only its name and the rows saved from it.
+
+- **Deleting a payments file** deletes its payments and puts the expiry date, plan and PT of its members back. Payments files uploaded later still count. The predictions then learn again in the background.
+- **Deleting a members file** deletes its members and the AI messages written for them. If those members have payments, you get **409**: delete the payments file first.
+
+Members and payments saved before this feature have no file, so they are not in the list.
+
 ## Churn risk
 
 "Churn" = a member's plan runs out and they don't renew. The churn model (`app/ml/churn.py`) gives every active member a **chance of leaving** at their next renewal (`churn_score`, 0 to 1) and a label (`churn_risk`): **low** (under 0.35), **medium** (0.35 to 0.45) or **high** (0.45 and up).
@@ -432,12 +441,13 @@ GymPulse/
     │   ├── connection/     the link to the database
     │   │   └── database.py  database connection, sessions and health check
     │   ├── helpers/        shared by the other folders
-    │   │   ├── models.py   the 9 database tables as Python classes
+    │   │   ├── models.py   the 10 database tables as Python classes
     │   │   └── dates.py    date helper: add months to a date
     │   ├── management/     running the gym: members, setup and dashboard
     │   │   ├── members.py  GET /members (filtered by branch)
     │   │   ├── member_import.py  member upload from Excel, PDF and Word
     │   │   ├── payment_import.py  payment upload from Excel, PDF and Word
+    │   │   ├── uploads.py  /uploads API: list the saved files, or delete one with its rows
     │   │   ├── campaigns.py  /campaigns API: run the AI team, read, change and approve the messages the AI wrote
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
@@ -470,13 +480,14 @@ GymPulse/
     ├── samples/            sample member files (.xlsx, .pdf, .docx), sample payments (.xlsx) and the sample gym rules (.pdf)
     └── tests/
         ├── test_health.py  tests for /health
-        ├── test_models.py  checks all 9 tables are defined
+        ├── test_models.py  checks all 10 tables are defined
         ├── test_seed.py    checks the sample data and that it's repeatable
         ├── test_auth.py    login, tokens and the branch filter
         ├── test_setup.py   setup API and who may change what
         ├── test_dashboard.py  dashboard numbers match the seed data
         ├── test_import.py  member import: good rows saved, bad rows reported
         ├── test_payment_import.py  payment upload, new expiry dates and learning again
+        ├── test_uploads.py  saved files: the list, and deleting a file with its rows
         ├── test_churn.py   churn model: no leakage, labels, saving, scoring, /churn API
         ├── test_forecast.py  revenue forecast: totals, exams, scores, /forecast API
         ├── test_chunk.py   gym rules PDF: chunks, headings and page numbers

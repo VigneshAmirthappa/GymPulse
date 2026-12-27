@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -10,10 +10,18 @@ import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant'
 import { errorMessage } from '../../../shared/helpers/http.helper';
 import { UploadPreview, UploadSaved } from '../../../shared/interfaces/member.interface';
 import { Auth } from '../../../shared/services/auth.service';
+import { UploadedFiles } from '../uploaded_files/uploaded_files.component';
 
 // Checks a file of new members, shows the good and bad rows, then saves the good ones
 @Component({
-  imports: [BranchPicker, DatePipe, MatButtonModule, MatCardModule, MatProgressBarModule],
+  imports: [
+    BranchPicker,
+    DatePipe,
+    MatButtonModule,
+    MatCardModule,
+    MatProgressBarModule,
+    UploadedFiles,
+  ],
   selector: 'app-member-upload',
   styleUrl: './member_upload.component.scss',
   templateUrl: './member_upload.component.html',
@@ -28,6 +36,8 @@ export class MemberUpload {
 
   // The chosen file; null until one is chosen
   file = signal<File | null>(null);
+
+  private savedFiles = viewChild.required(UploadedFiles); // the list below the form
 
   saving = signal(false); // true while the backend is saving
 
@@ -76,6 +86,7 @@ export class MemberUpload {
       const httpRequest = this.http.post<UploadSaved>(API_ENDPOINTS.saveMembersFile, this.body());
       const result = await firstValueFrom(httpRequest);
       this.file.set(null); // done with this file
+      this.savedFiles().files.reload(); // show the new file in the list
       this.savedMessage.set(
         `Members saved: ${result.saved_count}. Rows not saved: ${result.bad_count}.`,
       );

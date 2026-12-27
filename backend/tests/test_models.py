@@ -8,6 +8,7 @@ EXPECTED_TABLES = {
     "plans",
     "pt_packages",
     "members",
+    "uploads",
     "payments",
     "revenue_targets",
     "campaigns",
@@ -15,7 +16,7 @@ EXPECTED_TABLES = {
 }
 
 
-def test_models_define_all_nine_tables():
+def test_models_define_all_ten_tables():
     assert set(Base.metadata.tables) == EXPECTED_TABLES
 
 

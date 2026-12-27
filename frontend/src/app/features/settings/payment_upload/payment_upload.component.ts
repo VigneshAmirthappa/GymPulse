@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -11,6 +11,7 @@ import { errorMessage } from '../../../shared/helpers/http.helper';
 import { PaymentUploadResult } from '../../../shared/interfaces/payment.interface';
 import { RupeesPipe } from '../../../shared/pipes/rupees.pipe';
 import { Auth } from '../../../shared/services/auth.service';
+import { UploadedFiles } from '../uploaded_files/uploaded_files.component';
 
 // Checks a file of payments, shows the good and bad rows, then saves the good ones
 @Component({
@@ -21,6 +22,7 @@ import { Auth } from '../../../shared/services/auth.service';
     MatCardModule,
     MatProgressBarModule,
     RupeesPipe,
+    UploadedFiles,
   ],
   selector: 'app-payment-upload',
   styleUrl: './payment_upload.component.scss',
@@ -36,6 +38,8 @@ export class PaymentUpload {
 
   // The chosen file; null until one is chosen
   file = signal<File | null>(null);
+
+  private savedFiles = viewChild.required(UploadedFiles); // the list below the form
 
   saving = signal(false); // true while the backend is saving
 
@@ -87,6 +91,7 @@ export class PaymentUpload {
       );
       const result = await firstValueFrom(httpRequest);
       this.file.set(null); // done with this file
+      this.savedFiles().files.reload(); // show the new file in the list
       this.savedMessage.set(
         `Payments saved: ${result.good_count}. Rows not saved: ${result.bad_count}.`,
       );

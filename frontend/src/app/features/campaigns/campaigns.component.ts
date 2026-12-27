@@ -73,11 +73,43 @@ export class Campaigns {
     { submission: { action: () => this.saveMessage() } },
   );
 
+  // The campaign waiting for a "yes, I sent them"; campaignId 0 means none
+  confirming = signal({ campaignId: 0, error: '' });
+
   // Status in the blue heading: approved only when every message is approved
   headingStatus(campaign: Campaign) {
     if (campaign.status === 'sent') return 'sent';
     const allApproved = campaign.drafts.every((draft) => draft.status === 'approved');
     return campaign.status === 'approved' && allApproved ? 'approved' : 'draft';
+  }
+
+  // How many messages the person has to send
+  approvedCount(campaign: Campaign) {
+    return campaign.drafts.filter((draft) => draft.status === 'approved').length;
+  }
+
+  // Asks first, because this cannot be undone
+  askIfSent(campaign: Campaign) {
+    this.confirming.set({ campaignId: campaign.id, error: '' });
+  }
+
+  closeConfirm() {
+    this.confirming.set({ campaignId: 0, error: '' });
+  }
+
+  // Notes the approved messages as sent; GymPulse itself sends nothing
+  async markAsSent(campaign: Campaign) {
+    const url = API_ENDPOINTS.campaignSent(campaign.id);
+    this.saving.set(true);
+    try {
+      this.showChanged(await firstValueFrom(this.http.post<Campaign>(url, null)));
+      this.closeConfirm();
+    } catch (error) {
+      const reason = errorMessage(error, 'Could not mark it as sent. Please try again.');
+      this.confirming.set({ campaignId: campaign.id, error: reason });
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   // Approves or rejects one message
@@ -122,7 +154,7 @@ export class Campaigns {
 
   // Swaps one campaign in the list, without loading the list again
   private showChanged(changed: Campaign) {
-    if (!this.campaigns.hasValue()) return; // another branch is loading
+    if (!this.campaigns.hasValue()) return;
     const list = this.campaigns.value();
     this.campaigns.set(list.map((old) => (old.id === changed.id ? changed : old)));
   }

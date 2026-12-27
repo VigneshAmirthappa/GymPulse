@@ -28,4 +28,6 @@ export const API_ENDPOINTS = {
   // One message, to approve or reject it
   campaignDraft: (campaignId: number, draftId: number) =>
     `${API_BASE}/campaigns/${campaignId}/drafts/${draftId}`,
+  // Notes that a person sent the approved messages
+  campaignSent: (campaignId: number) => `${API_BASE}/campaigns/${campaignId}/sent`,
 };

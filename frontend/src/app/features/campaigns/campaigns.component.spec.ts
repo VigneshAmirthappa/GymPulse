@@ -213,6 +213,75 @@ describe('Campaigns', () => {
     backend.verify(); // no request
   });
 
+  // Asha is approved and Ravi is rejected, so nothing is left to check
+  const [asha, ravi] = campaign.drafts;
+  const checked: Campaign = {
+    ...campaign,
+    status: 'approved',
+    drafts: [{ ...asha, status: 'approved', approved_by: 1 }, ravi],
+  };
+
+  // Clicks a button under the last message
+  function clickSent(name: string) {
+    const buttons = page.querySelectorAll<HTMLButtonElement>('.sent-sub-container button');
+    Array.from(buttons)
+      .find((each) => each.textContent!.trim() === name)!
+      .click();
+    fixture.detectChanges();
+  }
+
+  it('cannot be marked as sent while a message is not checked', async () => {
+    await open(campaign);
+    expect(page.querySelector('.sent-sub-container')).toBeNull();
+  });
+
+  it('cannot be marked as sent while a message is edited', async () => {
+    await open(checked);
+    expect(page.querySelector('.sent-sub-container')).not.toBeNull();
+    button('Edit', 'Asha')!.click();
+    fixture.detectChanges();
+    expect(page.querySelector('.sent-sub-container')).toBeNull();
+  });
+
+  it('asks first, then marks the campaign as sent', async () => {
+    await open(checked);
+    clickSent('Mark as sent');
+    expect(texts('.sent-text')[0]).toContain('Did you send the approved message?');
+    clickSent('Cancel');
+    backend.expectNone('/api/campaigns/2/sent'); // cancel sends nothing
+
+    clickSent('Mark as sent');
+    clickSent('Yes, mark as sent');
+    const saved = backend.expectOne('/api/campaigns/2/sent');
+    expect(saved.request.method).toBe('POST');
+    saved.flush({
+      ...checked,
+      status: 'sent',
+      sent_at: '2026-12-27T10:00:00Z',
+      drafts: [{ ...checked.drafts[0], status: 'sent' }, ravi],
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(texts('.status')).toEqual(['Sent', 'Sent', 'Rejected']);
+    });
+    expect(texts('.sent-date')).toEqual(['Sent on 27 Dec 2026']);
+    expect(page.querySelector('.card-container button')).toBeNull(); // nothing can be changed now
+  });
+
+  it('shows why the campaign was not marked as sent', async () => {
+    await open(checked);
+    clickSent('Mark as sent');
+    clickSent('Yes, mark as sent');
+    const reason = 'This campaign was already sent';
+    backend
+      .expectOne('/api/campaigns/2/sent')
+      .flush({ detail: reason }, { status: 409, statusText: 'Error' });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(texts('.sent-sub-container [role=alert]')).toEqual([reason]);
+    });
+  });
+
   it('has no buttons when the campaign was sent', async () => {
     await open({ ...campaign, status: 'sent' });
     expect(page.querySelector('.draft-sub-container button')).toBeNull();

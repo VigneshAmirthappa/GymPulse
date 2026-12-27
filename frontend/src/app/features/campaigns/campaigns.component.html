@@ -22,6 +22,9 @@
             {{ types[campaign.campaign_type] }} · {{ campaign.branch_name }}
           </h3>
           <p class="created">Written on {{ campaign.created_at | date: 'd MMM yyyy' }}</p>
+          @if (campaign.sent_at) {
+            <p class="sent-date">Sent on {{ campaign.sent_at | date: 'd MMM yyyy' }}</p>
+          }
         </div>
         <span class="status" [class]="headingStatus(campaign)">
           @if (headingStatus(campaign) === 'approved') {
@@ -100,6 +103,35 @@
           }
           @if (failed().draftId === draft.id) {
             <p class="error" role="alert">{{ failed().reason }}</p>
+          }
+        </div>
+      }
+
+      <!-- Every message is checked, and none of them is being edited -->
+      @if (campaign.status === 'approved' && edited().campaignId !== campaign.id) {
+        @let count = approvedCount(campaign);
+        <div class="sent-sub-container">
+          @if (confirming().campaignId === campaign.id) {
+            <p class="sent-text">
+              Did you send
+              {{ count === 1 ? 'the approved message' : 'all ' + count + ' approved messages' }}?
+              This cannot be undone.
+            </p>
+            <button matButton="filled" [disabled]="saving()" (click)="markAsSent(campaign)">
+              Yes, mark as sent
+            </button>
+            <button matButton [disabled]="saving()" (click)="closeConfirm()">Cancel</button>
+            @if (confirming().error) {
+              <p class="error" role="alert">{{ confirming().error }}</p>
+            }
+          } @else {
+            <p class="sent-text">
+              Send the approved messages yourself, for example with WhatsApp. Then mark them as
+              sent.
+            </p>
+            <button matButton="filled" [disabled]="saving()" (click)="askIfSent(campaign)">
+              Mark as sent
+            </button>
           }
         </div>
       }

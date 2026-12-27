@@ -8,6 +8,7 @@ export const API_ENDPOINTS = {
 
   // Branch picker, also the Settings page
   branches: `${API_BASE}/branches`,
+  branch: (branchId: number) => `${API_BASE}/branches/${branchId}`, // to change or delete one
 
   // Dashboard page
   keyNumbers: `${API_BASE}/dashboard/kpis`, // the 4 cards at the top

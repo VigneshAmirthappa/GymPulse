@@ -62,6 +62,21 @@ describe('BranchForm', () => {
     backend.expectNone('/api/branches');
   });
 
+  it('changes a branch, starting with its old name and city', async () => {
+    fixture.componentRef.setInput('oldBranch', { id: 2, name: 'Velachery', city: 'Chennai' });
+    await fixture.whenStable();
+    expect(page.querySelector('.form-title')!.textContent).toBe('Change Velachery');
+    expect(boxes().map((box) => box.value)).toEqual(['Velachery', 'Chennai']);
+
+    type('Velachery West', '');
+    clickAdd();
+    const request = backend.expectOne('/api/branches/2');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ name: 'Velachery West', city: null });
+    request.flush({ id: 2, name: 'Velachery West', city: null });
+    await vi.waitFor(() => expect(timesSaved).toBe(1));
+  });
+
   it('shows why the branch was not added, and keeps the text', async () => {
     type('Adyar', 'Chennai');
     clickAdd();

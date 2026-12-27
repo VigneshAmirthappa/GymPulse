@@ -1,4 +1,4 @@
-<h4 class="form-title">Add a branch</h4>
+<h4 class="form-title">{{ oldBranch() ? 'Change ' + oldBranch()!.name : 'Add a branch' }}</h4>
 
 <form class="form-container" [formRoot]="branchForm">
   <mat-form-field class="field-sub-container">
@@ -15,8 +15,18 @@
   </mat-form-field>
 
   <button matButton="filled" type="submit" [disabled]="branchForm().submitting()">
-    Add branch
+    {{ oldBranch() ? 'Save' : 'Add branch' }}
   </button>
+  @if (oldBranch()) {
+    <button
+      matButton
+      type="button"
+      [disabled]="branchForm().submitting()"
+      (click)="cancelled.emit()"
+    >
+      Cancel
+    </button>
+  }
 </form>
 
 @if (message()) {

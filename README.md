@@ -240,6 +240,16 @@ The last 2 tools change data; the others only read. No tool can approve a messag
 
 The AI fills in a form that only allows the first 4 paths, so it cannot invent another one. The reply says which path was taken, and `steps` lists what the assistant did in plain words, such as "Searched the gym rules". A message that is not blocked is sent to the AI service. No key gives **503**; a question about the rules before a PDF is uploaded gives **404**.
 
+`POST /chat/stream` does the same, but sends each step as soon as it is done, so the user can follow along. It sends one JSON object on each line:
+
+```
+{"type": "step", "step": "Checked your message"}
+{"type": "step", "step": "Decided to look in the gym rules"}
+{"type": "reply", "reply": { the same reply as POST /chat }}
+```
+
+The answer itself comes in one piece, because the output guard has to check all of it first. If something fails on the way, the last line is `{"type": "error", "detail": "..."}` and the status stays **200**, because it was already sent.
+
 To check the real AI with 25 sample messages, some misspelled or tricky:
 
 ```bash
@@ -399,7 +409,7 @@ GymPulse/
     │   │   ├── router.py   the AI picks 1 of 4 paths for a message
     │   │   ├── data_agent.py  the AI that looks up numbers with the MCP tools (LangChain's create_agent)
     │   │   ├── graph.py    the LangGraph graph: which step runs after which
-    │   │   ├── chat.py     POST /chat
+    │   │   ├── chat.py     POST /chat and POST /chat/stream
     │   │   ├── check_router.py  checks the real AI with 25 sample messages
     │   │   └── check_data_agent.py  compares the real AI's answers with the API's numbers
     │   ├── multi_agent/    the renewal team: AI agents that work together (Agno)

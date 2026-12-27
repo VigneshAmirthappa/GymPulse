@@ -1,6 +1,6 @@
 import { formatDate } from '@angular/common';
 import type { EChartsCoreOption } from 'echarts/core';
-import { ForecastMonth } from '../interfaces/revenue_forecast_reply.interface';
+import { ForecastMonth } from '../interfaces/dashboard.interface';
 import { formatRupees, formatShortRupees } from '../pipes/rupees.pipe';
 
 const BLUE = '#005cbb'; // the main color of our theme

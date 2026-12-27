@@ -1,5 +1,3 @@
-import { CampaignDraft } from './campaign_draft.interface';
-
 // A group of messages, from backend/app/management/campaigns.py
 export interface Campaign {
   id: number;
@@ -10,4 +8,20 @@ export interface Campaign {
   created_at: string;
   sent_at: string | null; // null means not sent yet
   drafts: CampaignDraft[];
+}
+
+// One message for one member, inside a campaign
+export interface CampaignDraft {
+  id: number;
+  member_id: number;
+  member_name: string;
+  message: string;
+  status: 'draft' | 'approved' | 'rejected' | 'sent';
+  approved_by: number | null; // id of the user who approved it
+}
+
+// What a person changes in one message: the text or the decision
+export interface DraftChange {
+  message?: string;
+  decision?: 'approved' | 'rejected';
 }

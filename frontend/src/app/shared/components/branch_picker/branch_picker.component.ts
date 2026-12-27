@@ -4,8 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { API_ENDPOINTS } from '../../constants/api_endpoints.constant';
-import { Branch } from '../../interfaces/branch.interface';
-import { PickedBranch } from '../../interfaces/picked_branch.interface';
+import { Branch, PickedBranch } from '../../interfaces/branch.interface';
 import { Auth } from '../../services/auth.service';
 
 // Admin picks a branch; a manager sees no list, only their branch name is sent

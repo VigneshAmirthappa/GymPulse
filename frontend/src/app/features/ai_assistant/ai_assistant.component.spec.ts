@@ -1,7 +1,7 @@
 import { HttpEventType } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ChatReply } from '../../shared/interfaces/chat_reply.interface';
+import { ChatReply } from '../../shared/interfaces/chat.interface';
 import { AiAssistant } from './ai_assistant.component';
 
 const CHAT_URL = '/api/chat/stream';

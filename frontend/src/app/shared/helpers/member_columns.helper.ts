@@ -2,8 +2,7 @@ import { formatDate } from '@angular/common';
 import { Signal } from '@angular/core';
 import { ColDef } from 'ag-grid-community';
 import { ChoiceFilter } from '../components/choice_filter/choice_filter.component';
-import { ChoiceFilterSettings } from '../interfaces/choice_filter.interface';
-import { Member } from '../interfaces/member.interface';
+import { ChoiceFilterSettings, Member } from '../interfaces/member.interface';
 
 // Order used when sorting by risk; not scored comes first
 const RISK_ORDER = { low: 1, medium: 2, high: 3 };

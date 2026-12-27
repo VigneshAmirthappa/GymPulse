@@ -1,4 +1,4 @@
-import { PlanAction } from '../interfaces/target_plan_reply.interface';
+import { PlanAction } from '../interfaces/dashboard.interface';
 
 // Backend names in plain words
 export const LEVER_NAMES: Record<PlanAction['lever'], string> = {

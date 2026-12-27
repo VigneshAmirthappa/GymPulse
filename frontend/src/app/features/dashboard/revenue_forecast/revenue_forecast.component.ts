@@ -6,8 +6,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { NgxEchartsDirective } from 'ngx-echarts';
 import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
-import { branchRequest } from '../../../shared/helpers/branch_request.helper';
-import { RevenueForecastReply } from '../../../shared/interfaces/revenue_forecast_reply.interface';
+import { branchRequest } from '../../../shared/helpers/http.helper';
+import { RevenueForecastReply } from '../../../shared/interfaces/dashboard.interface';
 import { RupeesPipe } from '../../../shared/pipes/rupees.pipe';
 import { forecastChart } from '../../../shared/helpers/forecast_chart.helper';
 

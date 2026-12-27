@@ -150,6 +150,10 @@ class Member(Base):
     branch: Mapped[Branch] = relationship(back_populates="members")
     payments: Mapped[list["Payment"]] = relationship(back_populates="member")
 
+    @property
+    def branch_name(self) -> str:
+        return self.branch.name
+
 
 class Payment(Base):
     """Money received: either a membership payment or a PT payment."""

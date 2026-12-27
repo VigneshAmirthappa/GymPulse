@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.auth.auth import allowed_branch_id, get_current_user
 from app.connection.database import get_session
@@ -21,6 +21,7 @@ class MemberOut(BaseModel):
 
     id: int
     branch_id: int
+    branch_name: str
     full_name: str
     join_date: date
     expiry_date: date
@@ -50,7 +51,7 @@ def list_members(
 ) -> list[Member]:
     """List members, page by page. Managers only ever see their own branch."""
     branch = allowed_branch_id(user, branch_id)
-    query = select(Member)
+    query = select(Member).options(joinedload(Member.branch))  # branch names come in the same query
     if branch is not None:
         query = query.where(Member.branch_id == branch)
     if risk is not None:

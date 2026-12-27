@@ -1,0 +1,27 @@
+<h4 class="form-title">Add a branch</h4>
+
+<form class="form-container" [formRoot]="branchForm">
+  <mat-form-field class="field-sub-container">
+    <mat-label>Name</mat-label>
+    <input matInput autocomplete="off" [formField]="branchForm.name" />
+    @for (error of branchForm.name().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field class="field-sub-container">
+    <mat-label>City (optional)</mat-label>
+    <input matInput autocomplete="off" [formField]="branchForm.city" />
+  </mat-form-field>
+
+  <button matButton="filled" type="submit" [disabled]="branchForm().submitting()">
+    Add branch
+  </button>
+</form>
+
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

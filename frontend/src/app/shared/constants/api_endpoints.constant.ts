@@ -6,7 +6,7 @@ export const API_ENDPOINTS = {
   // Login page
   login: `${API_BASE}/auth/login`,
 
-  // Branch picker
+  // Branch picker, also the Settings page
   branches: `${API_BASE}/branches`,
 
   // Dashboard page

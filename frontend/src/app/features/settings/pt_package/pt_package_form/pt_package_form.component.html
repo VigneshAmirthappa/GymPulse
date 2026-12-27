@@ -1,0 +1,48 @@
+<h4 class="form-title">{{ oldPackage() ? 'Change ' + oldPackage()!.name : 'Add a PT package' }}</h4>
+
+<form class="form-container" [formRoot]="packageForm">
+  <mat-form-field class="field-sub-container">
+    <mat-label>Name</mat-label>
+    <input matInput autocomplete="off" [formField]="packageForm.name" />
+    @for (error of packageForm.name().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field class="field-sub-container">
+    <mat-label>Sessions</mat-label>
+    <input class="number-box" matInput type="number" [formField]="packageForm.sessions" />
+    @for (error of packageForm.sessions().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field class="field-sub-container">
+    <mat-label>Price in ₹</mat-label>
+    <input class="number-box" matInput type="number" [formField]="packageForm.price" />
+    @for (error of packageForm.price().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <button matButton="filled" type="submit" [disabled]="packageForm().submitting()">
+    {{ oldPackage() ? 'Save' : 'Add package' }}
+  </button>
+  @if (oldPackage()) {
+    <button
+      matButton
+      type="button"
+      [disabled]="packageForm().submitting()"
+      (click)="cancelled.emit()"
+    >
+      Cancel
+    </button>
+  }
+</form>
+
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

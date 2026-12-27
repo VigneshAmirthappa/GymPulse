@@ -1,0 +1,54 @@
+<mat-card class="card-container">
+  <h3 class="card-title">Gym rules</h3>
+  <p class="text">
+    The AI Assistant answers questions from this PDF, up to 5 MB. A new PDF replaces the old rules.
+  </p>
+
+  <div class="choices-sub-container">
+    <!-- The real file box is hidden, because it cannot be styled; the button opens it -->
+    <input
+      #fileBox
+      type="file"
+      accept=".pdf"
+      aria-label="Gym rules PDF"
+      hidden
+      (change)="chooseFile($event)"
+    />
+    <button matButton="outlined" type="button" [disabled]="uploading()" (click)="fileBox.click()">
+      Choose a PDF
+    </button>
+    @if (file(); as chosenFile) {
+      <span>{{ chosenFile.name }}</span>
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="uploading()"
+        (click)="upload(chosenFile)"
+      >
+        {{ uploading() ? 'Uploading...' : 'Replace the rules' }}
+      </button>
+    }
+  </div>
+
+  @if (uploading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Uploading the rules" />
+  }
+
+  @if (error()) {
+    <p class="text error" role="alert">{{ error() }}</p>
+  }
+
+  @if (result(); as saved) {
+    <p class="text" role="status">
+      The new rules are saved. Sections found: {{ saved.sections.length }}.
+    </p>
+    @if (saved.sections.length > 0) {
+      <p class="text">Check that none is missing:</p>
+      <ul class="section-list">
+        @for (section of saved.sections; track section) {
+          <li>{{ section }}</li>
+        }
+      </ul>
+    }
+  }
+</mat-card>

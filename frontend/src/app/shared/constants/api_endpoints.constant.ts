@@ -19,4 +19,7 @@ export const API_ENDPOINTS = {
   // Members page
   checkMembersFile: `${API_BASE}/members/import/preview`, // checks a file, saves nothing
   saveMembersFile: `${API_BASE}/members/import`, // saves the good rows of a file
+
+  // AI Assistant page
+  chat: `${API_BASE}/chat`, // sends one message, returns the answer
 };

@@ -20,6 +20,16 @@
 
       .row-name {
         font-weight: 500;
+
+        // Next to the name of a plan that is not sold now
+        .off-label {
+          margin-left: 8px;
+          padding: 2px 8px;
+          border-radius: 8px;
+          background: var(--mat-sys-surface-variant);
+          color: var(--mat-sys-on-surface-variant);
+          font: var(--mat-sys-label-medium);
+        }
       }
 
       // Lines up the digits

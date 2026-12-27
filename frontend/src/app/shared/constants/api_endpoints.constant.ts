@@ -33,6 +33,9 @@ export const API_ENDPOINTS = {
   campaignSent: (campaignId: number) => `${API_BASE}/campaigns/${campaignId}/sent`,
 
   // Settings page
-  plans: `${API_BASE}/plans`, // the membership plans on sale
-  plan: (planId: number) => `${API_BASE}/plans/${planId}`, // to change one
+  plans: `${API_BASE}/plans`, // the membership plans
+  plan: (planId: number) => `${API_BASE}/plans/${planId}`, // to change one, or switch it off or on
+  ptPackages: `${API_BASE}/pt-packages`, // the PT (personal training) packages
+  ptPackage: (packageId: number) => `${API_BASE}/pt-packages/${packageId}`, // to change one, or switch it off or on
+  uploadRules: `${API_BASE}/rules/upload`, // the gym rules PDF; replaces the old rules
 };

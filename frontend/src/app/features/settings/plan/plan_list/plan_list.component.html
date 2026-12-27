@@ -40,7 +40,12 @@
                 </tr>
               } @else {
                 <tr>
-                  <th class="cell row-name" scope="row">{{ plan.name }}</th>
+                  <th class="cell row-name" scope="row">
+                    {{ plan.name }}
+                    @if (!plan.is_active) {
+                      <span class="off-label">Off</span>
+                    }
+                  </th>
                   <td class="cell">
                     {{ plan.duration_months }} {{ plan.duration_months === 1 ? 'month' : 'months' }}
                   </td>
@@ -51,9 +56,21 @@
                       matButton
                       type="button"
                       [attr.aria-label]="'Edit ' + plan.name"
+                      [disabled]="switching()"
                       (click)="editedId.set(plan.id)"
                     >
                       Edit
+                    </button>
+                    <button
+                      matButton
+                      type="button"
+                      [attr.aria-label]="
+                        (plan.is_active ? 'Switch off ' : 'Switch on ') + plan.name
+                      "
+                      [disabled]="switching()"
+                      (click)="switchPlan(plan)"
+                    >
+                      {{ plan.is_active ? 'Switch off' : 'Switch on' }}
                     </button>
                   </td>
                 </tr>
@@ -62,6 +79,9 @@
           </tbody>
         </table>
       </div>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
     }
     <!-- Only one form at a time: hidden while a plan is changed -->
     @if (editedId() === 0) {

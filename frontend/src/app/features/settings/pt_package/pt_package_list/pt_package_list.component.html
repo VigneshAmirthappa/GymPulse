@@ -1,0 +1,87 @@
+<mat-card class="card-container">
+  <h3 class="card-title">PT packages</h3>
+
+  @if (packages.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the packages" />
+  }
+
+  @if (packages.error()) {
+    <p class="error" role="alert">Could not load the packages.</p>
+    <button class="action" matButton="outlined" (click)="packages.reload()">Try again</button>
+  }
+
+  @if (packages.hasValue()) {
+    @if (packages.value().length === 0) {
+      <p>No packages yet.</p>
+    } @else {
+      <div class="table-sub-container">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="cell" scope="col">Name</th>
+              <th class="cell number" scope="col">Sessions</th>
+              <th class="cell number" scope="col">Price</th>
+              <td class="cell"></td>
+            </tr>
+          </thead>
+          <tbody>
+            @for (ptPackage of packages.value(); track ptPackage.id) {
+              @if (editedId() === ptPackage.id) {
+                <!-- The form takes the place of the row -->
+                <tr>
+                  <td class="cell" colspan="4">
+                    <app-pt-package-form
+                      [oldPackage]="ptPackage"
+                      (saved)="showChanged()"
+                      (cancelled)="editedId.set(0)"
+                    />
+                  </td>
+                </tr>
+              } @else {
+                <tr>
+                  <th class="cell row-name" scope="row">
+                    {{ ptPackage.name }}
+                    @if (!ptPackage.is_active) {
+                      <span class="off-label">Off</span>
+                    }
+                  </th>
+                  <td class="cell number">{{ ptPackage.sessions }}</td>
+                  <td class="cell number">{{ ptPackage.price | rupees }}</td>
+                  <td class="cell">
+                    <button
+                      matButton
+                      type="button"
+                      [attr.aria-label]="'Edit ' + ptPackage.name"
+                      [disabled]="switching()"
+                      (click)="editedId.set(ptPackage.id)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      matButton
+                      type="button"
+                      [attr.aria-label]="
+                        (ptPackage.is_active ? 'Switch off ' : 'Switch on ') + ptPackage.name
+                      "
+                      [disabled]="switching()"
+                      (click)="switchPackage(ptPackage)"
+                    >
+                      {{ ptPackage.is_active ? 'Switch off' : 'Switch on' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <!-- Only one form at a time: hidden while a package is changed -->
+    @if (editedId() === 0) {
+      <app-pt-package-form (saved)="packages.reload()" />
+    }
+  }
+</mat-card>

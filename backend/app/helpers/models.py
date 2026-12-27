@@ -8,6 +8,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     Date,
     DateTime,
@@ -121,6 +122,32 @@ class PTPackage(Base):
 # --- Members and money ------------------------------------------------------
 
 
+class Upload(Base):
+    """One saved file of members or payments, so it can be listed and deleted again.
+
+    The file itself is not kept, only its name and what was saved from it.
+    """
+
+    __tablename__ = "uploads"
+    __table_args__ = (CheckConstraint("kind IN ('members', 'payments')", name="kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    branch_id: Mapped[int] = mapped_column(ForeignKey("branches.id"), index=True)
+    file_name: Mapped[str] = mapped_column(String(255))
+    row_count: Mapped[int]  # how many rows were saved
+    # Payments only: member id -> their expiry date, plan and PT before this file.
+    # Deleting the file puts these back.
+    members_before: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = created_at_column()
+
+    branch: Mapped[Branch] = relationship(lazy="selectin")  # selectin: get all branches in one query
+
+    @property
+    def branch_name(self) -> str:
+        return self.branch.name
+
+
 class Member(Base):
     """A gym member at one branch, with their current plan and churn risk."""
 
@@ -145,6 +172,8 @@ class Member(Base):
     # Filled in by the churn model (milestone M3); empty until then.
     churn_risk: Mapped[str | None] = mapped_column(String(10))
     churn_score: Mapped[float | None]
+    # The file this member came from; empty if they did not come from a file.
+    upload_id: Mapped[int | None] = mapped_column(ForeignKey("uploads.id"), index=True)
     created_at: Mapped[datetime] = created_at_column()
 
     branch: Mapped[Branch] = relationship(back_populates="members")
@@ -178,6 +207,8 @@ class Payment(Base):
     pt_package_id: Mapped[int | None] = mapped_column(ForeignKey("pt_packages.id"))
     amount: Mapped[Decimal] = mapped_column(Money)
     paid_on: Mapped[date] = mapped_column(Date, index=True)
+    # The file this payment came from; empty if it did not come from a file.
+    upload_id: Mapped[int | None] = mapped_column(ForeignKey("uploads.id"), index=True)
     created_at: Mapped[datetime] = created_at_column()
 
     member: Mapped[Member] = relationship(back_populates="payments")

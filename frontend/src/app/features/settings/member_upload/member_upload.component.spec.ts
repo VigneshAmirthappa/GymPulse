@@ -5,6 +5,7 @@ import { MemberUpload } from './member_upload.component';
 
 const CHECK_URL = '/api/members/import/preview';
 const SAVE_URL = '/api/members/import';
+const FILES_URL = '/api/uploads?kind=members';
 
 describe('MemberUpload', () => {
   let fixture: ComponentFixture<MemberUpload>;
@@ -41,6 +42,12 @@ describe('MemberUpload', () => {
     page = fixture.nativeElement;
     backend = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); // show the page
+    answerSavedFiles();
+  }
+
+  // The list of saved files, below the form
+  function answerSavedFiles() {
+    backend.expectOne(FILES_URL).flush([]);
   }
 
   // Tests cannot open the file window, so put the file in the box
@@ -119,6 +126,7 @@ describe('MemberUpload', () => {
     await vi.waitFor(() => expect(page.textContent).toContain('Members saved: 1'));
     expect(page.textContent).toContain('Rows not saved: 1');
     expect(page.querySelector('table')).toBeNull(); // the file is gone
+    answerSavedFiles(); // the list loads again, with the new file
 
     await chooseGoodFile();
     expect(page.textContent).not.toContain('Members saved');

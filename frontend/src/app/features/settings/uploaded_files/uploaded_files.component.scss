@@ -1,0 +1,32 @@
+.section-title {
+  margin: 16px 0 0;
+  font: var(--mat-sys-title-small);
+}
+
+.text {
+  margin: 8px 0;
+}
+
+// A long list scrolls inside its own box
+.table-sub-container {
+  max-height: 300px;
+  overflow: auto;
+
+  .table {
+    margin: 8px 0;
+    font-variant-numeric: tabular-nums; // digits line up under each other
+
+    .cell {
+      padding: 4px 20px 4px 0;
+      text-align: left;
+    }
+
+    .question {
+      margin-right: 8px;
+    }
+  }
+}
+
+.error {
+  color: var(--mat-sys-error);
+}

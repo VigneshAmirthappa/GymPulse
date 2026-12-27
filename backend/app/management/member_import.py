@@ -35,7 +35,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.auth import allowed_branch_id, get_current_user
 from app.connection.database import get_session
-from app.helpers.models import Branch, Member, Plan, User
+from app.helpers.models import Branch, Member, Plan, Upload, User
 from app.management.dashboard import get_today
 from app.ml.churn import score_new_members
 
@@ -375,8 +375,14 @@ def save_import(
     name = file.filename or ""
     good, bad, _ = check_file(session, branch, name, read_upload(file))
     plan_ids = {p.name: p.id for p in session.scalars(select(Plan))}
+    upload = None  # remembers the file, so it can be listed and deleted later
+    if good:
+        upload = Upload(kind="members", branch_id=branch, file_name=name[:255], row_count=len(good))
+        session.add(upload)
+        session.flush()  # gives it an id
     new_members = [
         Member(
+            upload_id=upload.id,
             branch_id=branch,
             full_name=row.full_name,
             phone=row.phone,

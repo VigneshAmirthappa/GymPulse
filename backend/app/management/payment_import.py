@@ -15,13 +15,13 @@ from decimal import Decimal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.auth.auth import get_current_user
 from app.connection.database import get_session
 from app.helpers.dates import add_months
-from app.helpers.models import Branch, Member, Payment, Plan, PTPackage, User
+from app.helpers.models import Branch, Member, Payment, Plan, PTPackage, Upload, User
 from app.management.dashboard import get_today
 from app.management.member_import import BadRow, branch_for_import, read_rows, read_upload, text, to_date, to_phone
 from app.ml.retrain import learn_from_payments
@@ -197,35 +197,92 @@ def later_expiry_date(member: Member, paid_on: date, months: int) -> date:
     return max(member.expiry_date, add_months(start, months) - timedelta(days=1))
 
 
-def add_payments(good: list[GoodPayment], branch_id: int, session: Session, today: date) -> list[RenewedMember]:
-    """Add the payments and update their members. Returns the members with a later expiry date."""
-    members = {payment.member_id: session.get(Member, payment.member_id) for payment in good}
-    before = {member.id: (member.expiry_date, member.plan_id) for member in members.values()}
-
-    for payment in sorted(good, key=lambda payment: payment.paid_on):  # oldest first, so the newest plan stays
-        member = members[payment.member_id]
-        new = Payment(member_id=member.id, branch_id=branch_id, kind=payment.kind,
-                      amount=payment.amount, paid_on=payment.paid_on)
-        session.add(new)
-
+def update_member(member: Member, payments: list[Payment], session: Session, today: date) -> None:
+    """Move the member's expiry date, plan and PT. The payments are one file's, oldest first."""
+    old_expiry_date, old_plan_id = member.expiry_date, member.plan_id
+    for payment in payments:  # oldest first, so the newest plan stays
         if payment.kind == "membership":
-            new.plan_id = payment.item_id
-            months = session.get(Plan, payment.item_id).duration_months
+            months = session.get(Plan, payment.plan_id).duration_months
             member.expiry_date = later_expiry_date(member, payment.paid_on, months)
-            old_expiry_date, old_plan_id = before[member.id]
             if member.expiry_date != old_expiry_date or old_plan_id is None:
-                member.plan_id = payment.item_id
-        else:
-            new.pt_package_id = payment.item_id
-            if payment.paid_on + timedelta(days=PT_DAYS) >= today:
-                member.has_pt = True
-                member.pt_package_id = payment.item_id
+                member.plan_id = payment.plan_id
+        elif payment.paid_on + timedelta(days=PT_DAYS) >= today:
+            member.has_pt = True
+            member.pt_package_id = payment.pt_package_id
+
+
+def member_values(member: Member) -> dict:
+    """The values that a payment can change, ready to be saved as JSON."""
+    return {"expiry_date": member.expiry_date.isoformat(), "plan_id": member.plan_id,
+            "has_pt": member.has_pt, "pt_package_id": member.pt_package_id}
+
+
+def add_payments(
+    good: list[GoodPayment], branch_id: int, file_name: str, session: Session, today: date
+) -> list[RenewedMember]:
+    """Add the payments and update their members. Returns the members with a later expiry date."""
+    if not good:
+        return []
+    members = {payment.member_id: session.get(Member, payment.member_id) for payment in good}
+    before = {member.id: member.expiry_date for member in members.values()}
+
+    # Remember the file, and how its members were before it, so it can be deleted later
+    upload = Upload(
+        kind="payments", branch_id=branch_id, file_name=file_name[:255], row_count=len(good),
+        members_before={str(member.id): member_values(member) for member in members.values()},
+    )
+    session.add(upload)
+    session.flush()  # gives it an id
+
+    payments = {member_id: [] for member_id in members}  # member id -> their new payments
+    for row in sorted(good, key=lambda row: row.paid_on):
+        payment = Payment(
+            member_id=row.member_id, branch_id=branch_id, kind=row.kind, amount=row.amount, paid_on=row.paid_on,
+            plan_id=row.item_id if row.kind == "membership" else None,
+            pt_package_id=row.item_id if row.kind == "pt" else None,
+            upload_id=upload.id,
+        )
+        session.add(payment)
+        payments[row.member_id].append(payment)
+
+    for member in members.values():
+        update_member(member, payments[member.id], session, today)
 
     return [
         RenewedMember(member_id=member.id, member_name=member.full_name,
-                      old_expiry_date=before[member.id][0], new_expiry_date=member.expiry_date)
-        for member in members.values() if member.expiry_date != before[member.id][0]
+                      old_expiry_date=before[member.id], new_expiry_date=member.expiry_date)
+        for member in members.values() if member.expiry_date != before[member.id]
     ]
+
+
+# --- Take the payments of one file out again ---------------------------------------------
+
+
+def remove_payments(upload: Upload, session: Session, today: date) -> None:
+    """Delete the payments of this file, and undo what they changed on their members."""
+    session.execute(delete(Payment).where(Payment.upload_id == upload.id))
+    newer = select(Upload).where(
+        Upload.kind == "payments", Upload.branch_id == upload.branch_id, Upload.id > upload.id
+    )
+    newer_uploads = session.scalars(newer.order_by(Upload.id)).all()
+
+    for member_id, values in upload.members_before.items():
+        # Back to how the member was before this file
+        member = session.get(Member, int(member_id))
+        member.expiry_date = date.fromisoformat(values["expiry_date"])
+        member.plan_id = values["plan_id"]
+        member.has_pt = values["has_pt"]
+        member.pt_package_id = values["pt_package_id"]
+
+        # Files uploaded after this one still count, so apply their payments again
+        for other in newer_uploads:
+            if member_id not in other.members_before:
+                continue
+            other.members_before = {**other.members_before, member_id: member_values(member)}
+            payments = select(Payment).where(Payment.upload_id == other.id, Payment.member_id == member.id)
+            update_member(
+                member, session.scalars(payments.order_by(Payment.paid_on, Payment.id)).all(), session, today
+            )
 
 
 # --- The two endpoints ---------------------------------------------------------------------
@@ -249,7 +306,7 @@ def import_file(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "The header row is missing: phone or email")
 
     good, bad = check_rows(rows, positions, branch, session, today)
-    renewed = add_payments(good, branch, session, today)
+    renewed = add_payments(good, branch, name, session, today)
     return ImportResult(
         branch_id=branch, file_name=name, total_rows=len(rows), good_count=len(good), bad_count=len(bad),
         ignored_columns=ignored, good_rows=good, bad_rows=bad, renewed_members=renewed,

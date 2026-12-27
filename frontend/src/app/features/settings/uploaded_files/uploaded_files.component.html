@@ -1,0 +1,76 @@
+<h4 class="section-title">Saved files</h4>
+
+@if (files.error()) {
+  <p class="text error" role="alert">Could not load the saved files.</p>
+  <button matButton="outlined" type="button" (click)="files.reload()">Try again</button>
+}
+
+@if (files.hasValue()) {
+  @if (files.value().length === 0) {
+    <p class="text">No files yet.</p>
+  } @else {
+    <div class="table-sub-container" tabindex="0" role="region" aria-label="Saved files">
+      <table class="table">
+        <thead>
+          <tr>
+            <th class="cell" scope="col">File</th>
+            <th class="cell" scope="col">Branch</th>
+            <th class="cell" scope="col">Saved on</th>
+            <th class="cell" scope="col">{{ kind() === 'members' ? 'Members' : 'Payments' }}</th>
+            <td class="cell"></td>
+          </tr>
+        </thead>
+        <tbody>
+          @for (file of files.value(); track file.id) {
+            <tr>
+              <th class="cell" scope="row">{{ file.file_name }}</th>
+              <td class="cell">{{ file.branch_name }}</td>
+              <td class="cell">{{ file.created_at | date: 'd MMM yyyy, h:mm a' }}</td>
+              <td class="cell">{{ file.row_count }}</td>
+              <td class="cell">
+                @if (askedId() === file.id) {
+                  <span class="question" role="alert">
+                    @if (kind() === 'members') {
+                      Delete its members, and the AI messages written for them?
+                    } @else {
+                      Delete its payments, and undo the end dates they changed?
+                    }
+                  </span>
+                  <button
+                    class="error"
+                    matButton
+                    type="button"
+                    [disabled]="deleting()"
+                    (click)="delete(file)"
+                  >
+                    {{ deleting() ? 'Deleting...' : 'Yes, delete' }}
+                  </button>
+                  <button matButton type="button" [disabled]="deleting()" (click)="askedId.set(0)">
+                    Cancel
+                  </button>
+                } @else {
+                  <button
+                    matIconButton
+                    type="button"
+                    [attr.aria-label]="'Delete ' + file.file_name"
+                    [disabled]="deleting()"
+                    (click)="ask(file)"
+                  >
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
+
+@if (message()) {
+  <p class="text" role="status">{{ message() }}</p>
+}
+@if (error()) {
+  <p class="text error" role="alert">{{ error() }}</p>
+}

@@ -1,0 +1,38 @@
+<mat-card class="card-container">
+  <h3 class="card-title">Branches</h3>
+
+  @if (branches.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the branches" />
+  }
+
+  @if (branches.error()) {
+    <p class="error" role="alert">Could not load the branches.</p>
+    <button class="action" matButton="outlined" (click)="branches.reload()">Try again</button>
+  }
+
+  @if (branches.hasValue()) {
+    @if (branches.value().length === 0) {
+      <p>No branches yet.</p>
+    } @else {
+      <div class="table-sub-container">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="cell" scope="col">Name</th>
+              <th class="cell" scope="col">City</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (branch of branches.value(); track branch.id) {
+              <tr>
+                <th class="cell row-name" scope="row">{{ branch.name }}</th>
+                <!-- The city can be left empty -->
+                <td class="cell">{{ branch.city ?? '–' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</mat-card>

@@ -6,7 +6,8 @@
 </div>
 
 @if (uploadOpen()) {
-  <app-member-upload />
+  <!-- Members saved: load the table again -->
+  <app-member-upload (saved)="list.members.reload()" />
 }
 
-<app-member-list [branchId]="branchId" />
+<app-member-list #list [branchId]="branchId" />

@@ -4,6 +4,7 @@ import { Auth } from '../../../shared/services/auth.service';
 import { MemberUpload } from './member_upload.component';
 
 const CHECK_URL = '/api/members/import/preview';
+const SAVE_URL = '/api/members/import';
 
 describe('MemberUpload', () => {
   let fixture: ComponentFixture<MemberUpload>;
@@ -85,6 +86,67 @@ describe('MemberUpload', () => {
     backend.expectOne(CHECK_URL).flush(result);
     await fixture.whenStable();
     expect(page.querySelector('[role=alert]')).toBeNull();
+  });
+
+  // Chooses a file that has one good and one bad row
+  async function chooseGoodFile() {
+    choose('members.xlsx');
+    backend.expectOne(CHECK_URL).flush(result);
+    await fixture.whenStable();
+  }
+
+  function clickSave() {
+    const buttons = Array.from(page.querySelectorAll('button'));
+    buttons.find((button) => button.textContent!.includes('Save'))!.click();
+  }
+
+  it('sends the same file and branch when saving', async () => {
+    openAs('manager');
+    await chooseGoodFile();
+    clickSave();
+    const { request } = backend.expectOne(SAVE_URL);
+    expect(request.body.get('file').name).toBe('members.xlsx');
+    expect(request.body.get('branch_id')).toBe('2');
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Saving...');
+  });
+
+  it('shows how many were saved, until the next file', async () => {
+    openAs('manager');
+    let timesSaved = 0;
+    fixture.componentInstance.saved.subscribe(() => timesSaved++);
+    await chooseGoodFile();
+    clickSave();
+    backend.expectOne(SAVE_URL).flush({ saved_count: 1, bad_count: 1 });
+    await vi.waitFor(() => expect(page.textContent).toContain('Members saved: 1'));
+    expect(page.textContent).toContain('Rows not saved: 1');
+    expect(page.querySelector('table')).toBeNull(); // the file is gone
+    expect(timesSaved).toBe(1);
+
+    await chooseGoodFile();
+    expect(page.textContent).not.toContain('Members saved');
+  });
+
+  it('keeps the file when saving fails, so it can be tried again', async () => {
+    openAs('manager');
+    let timesSaved = 0;
+    fixture.componentInstance.saved.subscribe(() => timesSaved++);
+    await chooseGoodFile();
+    clickSave();
+    backend.expectOne(SAVE_URL).flush('', { status: 500, statusText: 'Error' });
+    await vi.waitFor(() => expect(page.textContent).toContain('Could not save the members'));
+    expect(page.querySelector('table')).not.toBeNull();
+    expect(timesSaved).toBe(0);
+    clickSave();
+    backend.expectOne(SAVE_URL); // sent again
+  });
+
+  it('has no Save button when every row is bad', async () => {
+    openAs('manager');
+    choose('members.xlsx');
+    backend.expectOne(CHECK_URL).flush({ ...result, good_count: 0, good_rows: [] });
+    await fixture.whenStable();
+    expect(page.textContent).not.toContain('Save the ready rows');
   });
 
   it('asks the admin to pick a branch first', async () => {

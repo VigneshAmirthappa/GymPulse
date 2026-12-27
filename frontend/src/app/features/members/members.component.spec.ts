@@ -1,7 +1,9 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideGlobalGridOptions } from 'ag-grid-community';
 import { Auth } from '../../shared/services/auth.service';
+import { MemberUpload } from './member_upload/member_upload.component';
 import { Members } from './members.component';
 
 // Tests have no screen width, so ask AG Grid to draw every column
@@ -163,6 +165,21 @@ describe('Members', () => {
     button.click();
     await fixture.whenStable();
     expect(page.querySelector('app-member-upload')).toBeNull();
+  });
+
+  it('loads the members again after an upload is saved', async () => {
+    openAs('manager');
+    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([asha]);
+    await fixture.whenStable();
+    page.querySelector<HTMLElement>('.heading button')!.click();
+    await fixture.whenStable();
+
+    const upload = fixture.debugElement.query(By.directive(MemberUpload));
+    upload.componentInstance.saved.emit();
+    fixture.detectChanges();
+    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([asha, ravi]);
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(rows().map((row) => row[0])).toEqual(['Asha', 'Ravi']));
   });
 
   it('shows an error, and can try again', async () => {

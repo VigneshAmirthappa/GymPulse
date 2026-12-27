@@ -2,7 +2,8 @@
   <h3 class="card-title">Write new messages</h3>
   <p class="text">
     The AI team writes to high-risk members whose membership ends in the next 7 days. Nothing is
-    sent: you check every message first.
+    sent: you check every message first. New messages replace the ones of the same branch and kind
+    that are not marked as sent, also if you approved or edited them.
   </p>
 
   <div class="choices-sub-container">
@@ -15,14 +16,18 @@
       </mat-select>
     </mat-form-field>
 
-    <!-- The team writes for one branch at a time -->
+    <!-- The team writes for one branch at a time, so "All branches" cannot run it -->
     @let branchId = branch().id;
+    <button
+      matButton="filled"
+      type="button"
+      [disabled]="running() || branchId === null"
+      (click)="branchId !== null && run(branchId)"
+    >
+      {{ running() ? 'Writing...' : 'Run AI team' }}
+    </button>
     @if (branchId === null) {
-      <p class="text">Pick a branch first.</p>
-    } @else {
-      <button matButton="filled" type="button" [disabled]="running()" (click)="run(branchId)">
-        {{ running() ? 'Writing...' : 'Run AI team' }}
-      </button>
+      <p class="text">Pick one branch at the top of this page first.</p>
     }
   </div>
 

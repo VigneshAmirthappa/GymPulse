@@ -173,6 +173,37 @@ def test_the_button_runs_the_team_and_saves_drafts(send, engine, user):
     assert statuses(engine, response.json()["campaign_id"]) == ("draft", ["draft", "draft"])
 
 
+def test_a_new_run_replaces_the_unsent_messages(send, engine):
+    unsent = [
+        make_campaign(engine, "draft", ["draft", "approved"]),
+        make_campaign(engine, "approved", ["approved", "rejected"]),
+    ]
+    sent = make_campaign(engine, "sent", ["sent"])
+    other_branch = make_campaign(engine, "draft", ["draft"], branch_id=ANNA_NAGAR + 1)
+    other_kind = make_campaign(engine, "draft", ["draft"])
+    with Session(engine) as session:
+        session.get(Campaign, other_kind).campaign_type = "pt"
+        session.commit()
+
+    new = run_team(send).json()["campaign_id"]
+    with Session(engine) as session:
+        left = set(session.scalars(select(Campaign.id)))
+        draft_campaigns = set(session.scalars(select(CampaignDraft.campaign_id)))
+    assert {new, sent, other_branch, other_kind} <= left
+    assert not left & set(unsent) and not draft_campaigns & set(unsent)
+
+
+def test_older_messages_stay_when_the_team_writes_nothing(send, engine, monkeypatch):
+    older = make_campaign(engine, "draft", ["draft"])
+
+    async def arun(text, dependencies):
+        return SimpleNamespace(content="No members", status=RunStatus.completed)
+
+    monkeypatch.setattr(renewal_team, "renewal_team", SimpleNamespace(arun=arun))
+    assert run_team(send).json()["campaign_id"] is None
+    assert statuses(engine, older) == ("draft", ["draft"])
+
+
 @pytest.mark.parametrize("campaign_type, words", [
     ("renewal", "renewal messages"), ("pt", "personal training"), ("upgrade", "a longer plan"),
 ])

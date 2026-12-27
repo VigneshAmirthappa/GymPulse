@@ -40,8 +40,8 @@ describe('RunTeam', () => {
   it('asks for a branch first', () => {
     fixture.componentRef.setInput('branch', { id: null, name: 'All branches' });
     fixture.detectChanges();
-    expect(button()).toBeNull();
-    expect(page.textContent).toContain('Pick a branch first');
+    expect(button()!.disabled).toBe(true);
+    expect(page.textContent).toContain('Pick one branch');
   });
 
   it('runs the team once, then says the messages are ready', async () => {

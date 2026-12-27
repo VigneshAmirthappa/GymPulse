@@ -86,7 +86,7 @@ describe('Campaigns', () => {
     await fixture.whenStable();
     expect(page.textContent).toContain('Could not load the campaigns');
 
-    page.querySelector('button')!.click();
+    page.querySelector<HTMLButtonElement>('.error + button')!.click();
     fixture.detectChanges();
     backend.expectOne('/api/campaigns').flush([campaign]);
     await fixture.whenStable();
@@ -277,7 +277,8 @@ describe('Campaigns', () => {
       expect(texts('.status')).toEqual(['Sent', 'Sent', 'Rejected']);
     });
     expect(texts('.sent-date')).toEqual(['Sent on 27 Dec 2026']);
-    expect(page.querySelector('.card-container button')).toBeNull(); // nothing can be changed now
+    // Nothing can be changed now; the Run AI team button is not part of a campaign
+    expect(page.querySelector('.card-container:not(app-run-team *) button')).toBeNull();
   });
 
   it('shows why the campaign was not marked as sent', async () => {

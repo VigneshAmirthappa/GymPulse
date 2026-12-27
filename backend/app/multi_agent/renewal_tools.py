@@ -84,7 +84,6 @@ async def list_branches(run_context: RunContext) -> list[dict]:
     """List the id and name of every branch this user may see."""
     return (await call_mcp(run_context, "list_branches"))["result"]
 
-
 async def find_members(
     run_context: RunContext, branch_id: int, campaign_type: CampaignType | Literal["other"], days: int = 7
 ) -> str:

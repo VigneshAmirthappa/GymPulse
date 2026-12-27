@@ -151,6 +151,20 @@ describe('Members', () => {
     backend.verify(); // nothing was asked for twice
   });
 
+  it('opens and closes the upload part', async () => {
+    openAs('manager');
+    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([asha]);
+    await fixture.whenStable();
+    const button = page.querySelector<HTMLElement>('.heading button')!;
+    expect(page.querySelector('app-member-upload')).toBeNull();
+    button.click();
+    await fixture.whenStable();
+    expect(page.querySelector('app-member-upload')).not.toBeNull();
+    button.click();
+    await fixture.whenStable();
+    expect(page.querySelector('app-member-upload')).toBeNull();
+  });
+
   it('shows an error, and can try again', async () => {
     openAs('admin');
     backend
@@ -159,7 +173,7 @@ describe('Members', () => {
     await fixture.whenStable();
     expect(page.textContent).toContain('Could not load the members');
 
-    page.querySelector('button')!.click();
+    page.querySelector<HTMLElement>('app-member-list button')!.click();
     fixture.detectChanges();
     backend.expectOne('/api/members?limit=500&offset=0').flush([asha]);
     await fixture.whenStable();

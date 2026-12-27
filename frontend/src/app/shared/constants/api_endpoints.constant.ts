@@ -15,4 +15,7 @@ export const API_ENDPOINTS = {
   targets: `${API_BASE}/targets`, // saving a goal
   targetPlan: `${API_BASE}/targets/plan`, // the target planner
   members: `${API_BASE}/members`, // also the Members page
+
+  // Members page
+  checkMembersFile: `${API_BASE}/members/import/preview`, // checks a file, saves nothing
 };

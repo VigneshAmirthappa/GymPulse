@@ -22,4 +22,10 @@ export const API_ENDPOINTS = {
 
   // AI Assistant page
   chatStream: `${API_BASE}/chat/stream`, // sends one message, returns each step and the answer
+
+  // Campaigns page
+  campaigns: `${API_BASE}/campaigns`, // the messages the AI wrote, newest first
+  // One message, to approve or reject it
+  campaignDraft: (campaignId: number, draftId: number) =>
+    `${API_BASE}/campaigns/${campaignId}/drafts/${draftId}`,
 };

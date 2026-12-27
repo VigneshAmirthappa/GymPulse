@@ -70,6 +70,10 @@ def mark_sent(send, campaign, user=MANAGER):
     return send("POST", f"/campaigns/{campaign['id']}/sent", user)
 
 
+def test_the_list_shows_the_branch_name(campaign):
+    assert (campaign["branch_id"], campaign["branch_name"]) == (ANNA_NAGAR, "Anna Nagar")
+
+
 def test_approved_messages_are_marked_as_sent(send, engine, campaign):
     assert campaign["status"] == "draft"
     change(send, campaign, 0, decision="approved")

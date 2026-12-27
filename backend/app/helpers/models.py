@@ -221,6 +221,11 @@ class Campaign(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     drafts: Mapped[list["CampaignDraft"]] = relationship(back_populates="campaign", order_by="CampaignDraft.id")
+    branch: Mapped[Branch] = relationship(lazy="selectin")  # selectin: get all branches in one query
+
+    @property
+    def branch_name(self) -> str:
+        return self.branch.name
 
 
 class CampaignDraft(Base):

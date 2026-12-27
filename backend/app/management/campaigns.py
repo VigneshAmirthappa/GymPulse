@@ -40,6 +40,7 @@ class CampaignOut(BaseModel):
 
     id: int
     branch_id: int
+    branch_name: str
     campaign_type: str  # renewal, pt or upgrade
     status: str  # draft, approved (every message is checked) or sent
     created_at: datetime

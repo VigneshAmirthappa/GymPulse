@@ -1,0 +1,136 @@
+// The title on the left, the branch picker on the right
+.heading-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+
+  .title {
+    margin: 0;
+  }
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+// One campaign
+.card-container {
+  margin-bottom: 24px;
+  overflow: hidden; // the blue heading follows the round corners
+
+  // Blue heading: what the campaign is
+  .campaign-sub-container {
+    display: flex;
+    flex-wrap: wrap; // on a small screen the status goes below
+    align-items: center;
+    gap: 8px 12px;
+    padding: 16px;
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+
+    .name-sub-container {
+      flex: 1; // pushes the status to the right
+
+      .card-title {
+        margin: 0;
+        font: var(--mat-sys-title-large);
+      }
+
+      .created {
+        margin: 0;
+      }
+    }
+  }
+
+  // One member and their message
+  .draft-sub-container {
+    padding: 16px;
+
+    // A line between two members
+    & + .draft-sub-container {
+      border-top: 1px solid var(--mat-sys-outline-variant);
+    }
+
+    .member-sub-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+
+      .icon {
+        color: var(--mat-sys-primary);
+      }
+
+      .member-name {
+        flex: 1; // pushes the status to the right
+        margin: 0;
+        font: var(--mat-sys-title-medium);
+      }
+    }
+
+    // White box, so it looks like a message
+    .message {
+      margin: 12px 0 0;
+      padding: 12px 16px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px;
+      background: var(--mat-sys-surface-container-lowest);
+      line-height: 1.6;
+      white-space: pre-line; // keeps the line breaks of the message
+      overflow-wrap: anywhere; // a very long word does not stick out
+    }
+
+    // Approve and Reject
+    .actions-sub-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+  }
+
+  // Colored label, for a campaign and for a message
+  .status {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font: var(--mat-sys-label-large);
+    white-space: nowrap;
+
+    // Tick before "All approved"
+    .tick {
+      width: 18px;
+      height: 18px;
+      margin-right: 4px;
+      font-size: 18px;
+      line-height: 18px;
+      vertical-align: middle;
+    }
+
+    .all-approved {
+      vertical-align: middle;
+    }
+
+    &.draft {
+      background: #ffe3a6;
+      color: #5c3d00;
+    }
+
+    &.approved {
+      background: #c9efd0;
+      color: #0f5223;
+    }
+
+    &.rejected {
+      background: var(--mat-sys-error-container);
+      color: var(--mat-sys-on-error-container);
+    }
+
+    &.sent {
+      background: var(--mat-sys-surface-container-highest);
+      color: var(--mat-sys-on-surface);
+    }
+  }
+}

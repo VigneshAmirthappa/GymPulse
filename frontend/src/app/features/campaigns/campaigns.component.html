@@ -1,2 +1,79 @@
-<h2>Campaigns</h2>
-<p>The messages to check and approve will be here.</p>
+<div class="heading-container">
+  <h2 class="title">Campaigns</h2>
+  <app-branch-picker (picked)="branch.set($event)" />
+</div>
+
+@if (campaigns.isLoading()) {
+  <mat-progress-bar mode="indeterminate" aria-label="Loading the campaigns" />
+}
+
+@if (campaigns.error()) {
+  <p class="error" role="alert">Could not load the campaigns.</p>
+  <button matButton="outlined" (click)="campaigns.reload()">Try again</button>
+}
+
+@if (campaigns.hasValue()) {
+  @for (campaign of campaigns.value(); track campaign.id) {
+    <mat-card class="card-container">
+      <div class="campaign-sub-container">
+        <mat-icon class="icon">campaign</mat-icon>
+        <div class="name-sub-container">
+          <h3 class="card-title">
+            {{ types[campaign.campaign_type] }} · {{ campaign.branch_name }}
+          </h3>
+          <p class="created">Written on {{ campaign.created_at | date: 'd MMM yyyy' }}</p>
+        </div>
+        <span class="status" [class]="headingStatus(campaign)">
+          @if (headingStatus(campaign) === 'approved') {
+            <mat-icon class="tick">check</mat-icon>
+            <span class="all-approved">All approved</span>
+          } @else {
+            {{ statuses[headingStatus(campaign)] }}
+          }
+        </span>
+      </div>
+
+      @for (draft of campaign.drafts; track draft.id) {
+        <div class="draft-sub-container">
+          <div class="member-sub-container">
+            <mat-icon class="icon">person</mat-icon>
+            <h4 class="member-name">{{ draft.member_name }}</h4>
+            <span class="status" [class]="draft.status">{{ statuses[draft.status] }}</span>
+          </div>
+          <p class="message">{{ draft.message }}</p>
+
+          <!-- A sent campaign cannot be changed -->
+          @if (campaign.status !== 'sent') {
+            <div class="actions-sub-container">
+              @if (draft.status !== 'approved') {
+                <button
+                  matButton="filled"
+                  [attr.aria-label]="'Approve the message to ' + draft.member_name"
+                  [disabled]="saving()"
+                  (click)="decide(campaign, draft, 'approved')"
+                >
+                  Approve
+                </button>
+              }
+              @if (draft.status !== 'rejected') {
+                <button
+                  matButton="outlined"
+                  [attr.aria-label]="'Reject the message to ' + draft.member_name"
+                  [disabled]="saving()"
+                  (click)="decide(campaign, draft, 'rejected')"
+                >
+                  Reject
+                </button>
+              }
+            </div>
+          }
+          @if (failed().draftId === draft.id) {
+            <p class="error" role="alert">{{ failed().reason }}</p>
+          }
+        </div>
+      }
+    </mat-card>
+  } @empty {
+    <p>No messages yet. Ask the AI Assistant to write some.</p>
+  }
+}

@@ -83,6 +83,34 @@ def test_no_api_key(client, monkeypatch):
     assert upload(client, SAMPLE_PDF).status_code == 503
 
 
+def test_the_admin_sees_and_deletes_the_rules_file(client):
+    log_in_as("admin")
+    assert client.get("/rules").json() is None  # nothing uploaded yet
+    upload(client, SAMPLE_PDF)
+    saved = client.get("/rules").json()
+    assert saved["file_name"] == "rules.pdf" and saved["uploaded_at"]
+
+    assert client.delete("/rules").status_code == 204
+    assert client.get("/rules").json() is None
+    assert search_rules("Can I freeze my membership?") == []
+    assert client.delete("/rules").status_code == 404
+
+
+def test_rules_saved_without_a_file_name_can_be_deleted(client):
+    log_in_as("admin")
+    store.save_chunks([store.Chunk("1. Pets", "1. Pets", 1)])
+    assert client.get("/rules").json() == {"file_name": None, "uploaded_at": None}
+    assert client.delete("/rules").status_code == 204
+
+
+def test_a_manager_cannot_see_or_delete_the_rules_file(client):
+    log_in_as("admin")
+    upload(client, SAMPLE_PDF)
+    log_in_as("manager")
+    assert client.get("/rules").status_code == client.delete("/rules").status_code == 403
+    assert get_collection().count() == 15
+
+
 def test_a_manager_cannot_upload_rules(client):
     log_in_as("manager")
     assert upload(client, SAMPLE_PDF).status_code == 403

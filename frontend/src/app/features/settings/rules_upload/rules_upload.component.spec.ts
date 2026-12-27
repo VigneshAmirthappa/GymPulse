@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RulesUpload } from './rules_upload.component';
 
 const UPLOAD_URL = '/api/rules/upload';
+const RULES_URL = '/api/rules';
 
 describe('RulesUpload', () => {
   let fixture: ComponentFixture<RulesUpload>;
@@ -15,6 +16,7 @@ describe('RulesUpload', () => {
     page = fixture.nativeElement;
     backend = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); // show the page
+    backend.expectOne(RULES_URL).flush(null); // no rules yet
   });
 
   // Tests cannot open the file window, so put the file in the box
@@ -76,5 +78,25 @@ describe('RulesUpload', () => {
     });
     button('Replace the rules')!.click();
     backend.expectOne(UPLOAD_URL); // sent again
+  });
+
+  it('shows the saved PDF, and deletes it after a second click', async () => {
+    const saved = { file_name: 'rules.pdf', uploaded_at: '2026-12-27T10:00:00Z' };
+    await fixture.whenStable();
+    expect(page.textContent).toContain('No rules saved yet');
+    fixture.componentInstance.savedFile.reload();
+    fixture.detectChanges();
+    backend.expectOne(RULES_URL).flush(saved);
+    await fixture.whenStable();
+    expect(page.textContent).toContain('rules.pdf');
+
+    button('delete')!.click(); // the bin icon
+    fixture.detectChanges();
+    backend.expectNone(RULES_URL); // only asks
+    button('Yes, delete')!.click();
+    const { request } = backend.expectOne(RULES_URL);
+    expect(request.method).toBe('DELETE');
+    fixture.detectChanges();
+    expect(button('Deleting...')!.disabled).toBe(true);
   });
 });

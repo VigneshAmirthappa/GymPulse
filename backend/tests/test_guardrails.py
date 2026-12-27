@@ -73,4 +73,7 @@ def test_a_stopped_message_never_reaches_the_ai(client, monkeypatch, message):
     monkeypatch.setattr(graph, "pick_path", lambda message: pytest.fail("the AI was called"))
     response = client.post("/chat", json={"message": message})
     assert response.status_code == 200
-    assert response.json() == {"path": "blocked", "answer": graph.BLOCKED, "sources": [], "campaign_id": None}
+    assert response.json() == {
+        "path": "blocked", "answer": graph.BLOCKED, "sources": [], "campaign_id": None,
+        "steps": ["Checked your message and stopped it"],
+    }

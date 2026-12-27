@@ -69,6 +69,7 @@ def test_answers_about_members_go_past_the_guard(client, monkeypatch, path):
     response = client.post("/chat", json={"message": "Hello"})
     assert response.status_code == 200
     assert response.json()["answer"] == HIDDEN
+    assert response.json()["steps"][-1] == "Checked the answer and hid contact details"
 
 
 def test_the_gyms_own_phone_number_in_the_rules_is_shown(client, monkeypatch):
@@ -84,3 +85,4 @@ def test_a_rule_answer_without_a_rule_is_not_shown(client, monkeypatch):
     reply = client.post("/chat", json={"message": "Is there a pool?"}).json()
     assert reply["answer"] == NOT_IN_RULES
     assert reply["sources"] == []
+    assert reply["steps"][-1] == "Found no rule for this"

@@ -17,13 +17,14 @@ The data and campaign steps are AI agents: inside its step, each one runs its ow
 """
 
 from dataclasses import dataclass
-from typing import Literal, TypedDict
+from operator import add
+from typing import Annotated, Literal, TypedDict
 
 from langchain_core.messages import AnyMessage
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
-from app.ai_agent.data_agent import ask_data_agent
+from app.ai_agent.data_agent import ask_data_agent, tool_steps
 from app.ai_agent.guardrails import MOST_CHARACTERS, hide_contacts, is_allowed
 from app.ai_agent.router import Path, pick_path
 from app.multi_agent.renewal_team import run_renewal_team
@@ -42,6 +43,14 @@ BLOCKED = (
 # The 4 paths the AI picks from and "blocked", which only the input guard can pick
 ChatPath = Path | Literal["blocked"]
 
+# What the user sees in the list of steps, for each path the router can pick
+ROUTER_STEPS = {
+    "rules": "Decided to look in the gym rules",
+    "data": "Decided to look up the gym's numbers",
+    "campaign": "Decided to write messages to members",
+    "off_topic": "Decided that this is not about the gym",
+}
+
 
 class ChatState(TypedDict, total=False):  # total=False: the box starts nearly empty and fills up
     message: str
@@ -50,6 +59,9 @@ class ChatState(TypedDict, total=False):  # total=False: the box starts nearly e
     sources: list[Source]  # the exact gym rules behind the answer; only the rules path has them
     data_messages: list[AnyMessage]  # the data path: the question, tool calls, tool results and answer
     campaign_id: int | None  # the campaign path: the saved messages; None if nothing was saved
+    # What the assistant did, in plain words. "add" tells LangGraph to put new steps at the end of
+    # the list; without it, each node would replace the list of the node before
+    steps: Annotated[list[str], add]
 
 
 @dataclass
@@ -65,8 +77,8 @@ class ChatContext:
 def input_guard_node(state: ChatState) -> ChatState:
     """Check the message before any AI sees it."""
     if is_allowed(state["message"]):
-        return {}  # nothing to add: go on to the router
-    return {"path": "blocked"}
+        return {"steps": ["Checked your message"]}  # go on to the router
+    return {"path": "blocked", "steps": ["Checked your message and stopped it"]}
 
 
 def blocked_node(state: ChatState) -> ChatState:
@@ -74,24 +86,30 @@ def blocked_node(state: ChatState) -> ChatState:
 
 
 def router_node(state: ChatState) -> ChatState:
-    return {"path": pick_path(state["message"])}
+    path = pick_path(state["message"])
+    return {"path": path, "steps": [ROUTER_STEPS[path]]}
 
 
 def rules_node(state: ChatState) -> ChatState:
     result = answer_question(state["message"])
-    return {"answer": result.answer, "sources": result.sources}
+    return {"answer": result.answer, "sources": result.sources, "steps": ["Searched the gym rules"]}
 
 
 async def data_node(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     """The data agent looks up the numbers with its tools, and writes the answer."""
     messages = await ask_data_agent(state["message"], runtime.context.token)
-    return {"data_messages": messages, "answer": messages[-1].text.strip()}
+    return {
+        "data_messages": messages,
+        "answer": messages[-1].text.strip(),
+        "steps": [*tool_steps(messages), "Wrote the answer"],
+    }
 
 
 async def campaign_node(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     """The renewal team writes the messages and saves them as drafts. It never sends them."""
     answer, campaign_id = await run_renewal_team(state["message"], runtime.context.token)
-    return {"answer": answer, "campaign_id": campaign_id}
+    step = "Did not save any messages" if campaign_id is None else "Wrote the messages and saved them as drafts"
+    return {"answer": answer, "campaign_id": campaign_id, "steps": [step]}
 
 
 def off_topic_node(state: ChatState) -> ChatState:
@@ -102,9 +120,14 @@ def output_guard_node(state: ChatState) -> ChatState:
     """Check the answer before the user sees it."""
     if state["path"] == "rules":
         if not state["sources"]:
-            return {"answer": NOT_IN_RULES}  # no rule = no proof, so we do not show the answer
-        return {}  # nothing to hide: this AI only sees the rules PDF, so a phone number is the gym's own
-    return {"answer": hide_contacts(state["answer"])}  # data and campaign are about real members
+            # no rule = no proof, so we do not show the answer
+            return {"answer": NOT_IN_RULES, "steps": ["Found no rule for this"]}
+        # nothing to hide: this AI only sees the rules PDF, so a phone number is the gym's own
+        return {"steps": ["Checked that the answer has a rule behind it"]}
+
+    answer = hide_contacts(state["answer"])  # data and campaign are about real members
+    step = "Checked the answer" if answer == state["answer"] else "Checked the answer and hid contact details"
+    return {"answer": answer, "steps": [step]}
 
 
 # --- The arrows (edges) -------------------------------------------------------

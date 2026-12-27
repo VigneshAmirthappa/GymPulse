@@ -33,15 +33,16 @@ from app.management.dashboard import get_today
 from app.rag.store import AINotAvailable
 
 # Only tools that read. The tools that save or send campaigns are left out on purpose.
+# The text next to each tool is what the user sees in the list of steps.
 DATA_TOOLS = {
-    "list_branches",
-    "find_members",
-    "get_branch_summary",
-    "get_expiring_members",
-    "get_member_profile",
-    "get_revenue",
-    "forecast_revenue",
-    "plan_revenue_target",
+    "list_branches": "Asked for the list of branches",
+    "find_members": "Searched the members",
+    "get_branch_summary": "Asked for the key numbers",
+    "get_expiring_members": "Asked which memberships end soon",
+    "get_member_profile": "Asked for a member's details",
+    "get_revenue": "Asked for the revenue",
+    "forecast_revenue": "Asked for the revenue forecast",
+    "plan_revenue_target": "Asked for the target plan",
 }
 
 MOST_ROUNDS = 6  # the AI may speak this many times for one question, so it can never loop forever
@@ -130,6 +131,13 @@ async def set_tool_choice(request, call_ai):
     else:
         tool_choice = "none"  # the last round: it has to answer now
     return await call_ai(request.override(tool_choice=tool_choice))
+
+
+def tool_steps(messages: list[AnyMessage]) -> list[str]:
+    """Say in plain words which tools the AI used, in order. A tool used twice is listed once."""
+    names = [call["name"] for message in messages for call in getattr(message, "tool_calls", [])]
+    # "if name in DATA_TOOLS": the AI may ask for a tool it does not have, and that one never runs
+    return list(dict.fromkeys(DATA_TOOLS[name] for name in names if name in DATA_TOOLS))
 
 
 async def ask_data_agent(question: str, token: str) -> list[AnyMessage]:

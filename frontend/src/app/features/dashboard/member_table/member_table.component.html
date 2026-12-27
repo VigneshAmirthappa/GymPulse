@@ -34,7 +34,7 @@
               <tr>
                 <th scope="row">{{ member.full_name }}</th>
                 @if (branchId() === null) {
-                  <td>{{ branchName(member.branch_id) }}</td>
+                  <td>{{ member.branch_name }}</td>
                 }
                 @if (kind() === 'high_risk') {
                   <td class="amount">{{ member.churn_score | percent }}</td>

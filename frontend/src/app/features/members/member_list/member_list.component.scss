@@ -1,0 +1,32 @@
+mat-card {
+  padding: 16px;
+}
+
+.table-box {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px 20px 8px 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+tbody tr {
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.high,
+.error {
+  color: var(--mat-sys-error);
+}
+
+button {
+  align-self: flex-start;
+}

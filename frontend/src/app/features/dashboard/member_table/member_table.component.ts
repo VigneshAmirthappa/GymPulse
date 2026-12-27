@@ -6,7 +6,6 @@ import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
-import { Branch } from '../../../shared/interfaces/branch.interface';
 import { Member } from '../../../shared/interfaces/member.interface';
 
 // Title, empty text and backend filters of each table
@@ -40,7 +39,6 @@ const TABLES = {
 export class MemberTable {
   kind = input.required<'expiring' | 'high_risk'>();
   branchId = input<number | null>(null); // null means all branches
-  branches = input<Branch[]>([]); // to show branch names
 
   table = computed(() => TABLES[this.kind()]);
 
@@ -50,8 +48,4 @@ export class MemberTable {
     const branch: Record<string, number> = branchId === null ? {} : { branch_id: branchId };
     return { url: API_ENDPOINTS.members, params: { ...branch, ...this.table().filters, limit: 5 } };
   });
-
-  branchName(id: number) {
-    return this.branches().find((branch) => branch.id === id)?.name ?? '';
-  }
 }

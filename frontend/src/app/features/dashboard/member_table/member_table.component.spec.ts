@@ -13,6 +13,7 @@ describe('MemberTable', () => {
   const asha = {
     id: 7,
     branch_id: 2,
+    branch_name: 'Velachery',
     full_name: 'Asha',
     expiry_date: '2026-12-30',
     churn_score: 0.72,
@@ -25,7 +26,6 @@ describe('MemberTable', () => {
     fixture = TestBed.createComponent(MemberTable);
     fixture.componentRef.setInput('kind', kind);
     fixture.componentRef.setInput('branchId', branchId);
-    fixture.componentRef.setInput('branches', [{ id: 2, name: 'Velachery', city: null }]);
     page = fixture.nativeElement;
     backend = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); // show the page

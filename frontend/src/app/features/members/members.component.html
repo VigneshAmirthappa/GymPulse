@@ -1,2 +1,18 @@
 <h2>Members</h2>
-<p>The member list and file upload will be here.</p>
+
+<div class="filters">
+  <!-- Branch Picker -->
+  <app-branch-picker (picked)="branch.set($event)" />
+  <!-- Risk Picker -->
+  <mat-form-field subscriptSizing="dynamic">
+    <mat-label>Risk of leaving</mat-label>
+    <mat-select [(value)]="risk" canSelectNullableOptions>
+      <mat-option [value]="null">Any risk</mat-option>
+      <mat-option value="high">High</mat-option>
+      <mat-option value="medium">Medium</mat-option>
+      <mat-option value="low">Low</mat-option>
+    </mat-select>
+  </mat-form-field>
+</div>
+
+<app-member-list [branchId]="branch().id" [risk]="risk()" />

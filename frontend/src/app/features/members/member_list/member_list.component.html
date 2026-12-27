@@ -1,0 +1,46 @@
+<mat-card>
+  @if (members.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Loading the members" />
+  }
+
+  @if (members.error()) {
+    <p class="error" role="alert">Could not load the members.</p>
+    <button matButton="outlined" (click)="members.reload()">Try again</button>
+  }
+
+  @if (members.hasValue()) {
+    @if (members.value().length === 0) {
+      <p>No members match these filters.</p>
+    } @else {
+      <div class="table-box">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Name</th>
+              <!-- Needed only when all branches are mixed -->
+              @if (branchId() === null) {
+                <th scope="col">Branch</th>
+              }
+              <th scope="col">Risk</th>
+              <th scope="col">Plan ends</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of members.value(); track member.id) {
+              <tr>
+                <th scope="row">{{ member.full_name }}</th>
+                @if (branchId() === null) {
+                  <td>{{ member.branch_name }}</td>
+                }
+                <td [class.high]="member.churn_risk === 'high'">
+                  {{ member.churn_risk ? (member.churn_risk | titlecase) : '–' }}
+                </td>
+                <td>{{ member.expiry_date | date: 'd MMM yyyy' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</mat-card>

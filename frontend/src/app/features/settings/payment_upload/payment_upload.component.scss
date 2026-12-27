@@ -1,0 +1,51 @@
+.card-container {
+  padding: 16px;
+
+  .card-title {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+
+  .section-title {
+    margin: 8px 0 0;
+    font: var(--mat-sys-title-small);
+  }
+
+  .text {
+    margin: 8px 0;
+  }
+
+  // Branch list, button and file name in one line
+  .choices-sub-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 8px;
+  }
+
+  // A long file scrolls inside its own box
+  .table-sub-container {
+    max-height: 300px;
+    overflow: auto;
+
+    .table {
+      margin: 8px 0;
+      font-variant-numeric: tabular-nums; // digits line up under each other
+
+      .cell {
+        padding: 4px 20px 4px 0;
+        text-align: left;
+      }
+    }
+  }
+
+  // Keeps the button as wide as its text
+  .action {
+    align-self: flex-start;
+  }
+
+  .error {
+    color: var(--mat-sys-error);
+  }
+}

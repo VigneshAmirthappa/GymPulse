@@ -163,24 +163,44 @@ def simple(header: str) -> str:
     return " ".join(re.sub(r"[^a-z0-9]+", " ", header.lower()).split())
 
 
-def find_columns(header: list) -> tuple[dict[str, int], list[str]]:
+def find_columns(header: list, columns: dict[str, list[str]], required: list[str]) -> tuple[dict[str, int], list[str]]:
     """Which column number holds which field, and which headers we ignore."""
     positions: dict[str, int] = {}
     ignored: list[str] = []
     for index, cell in enumerate(header):
         name = simple(text(cell))
-        field = next((f for f, names in COLUMNS.items() if name in names or name == f.replace("_", " ")), None)
+        field = next((f for f, names in columns.items() if name in names or name == f.replace("_", " ")), None)
         if field and field not in positions:
             positions[field] = index
         elif text(cell):
             ignored.append(text(cell))
-    missing = [f.replace("_", " ") for f in REQUIRED if f not in positions]
+    missing = [f.replace("_", " ") for f in required if f not in positions]
     if missing:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             f"The header row is missing: {', '.join(missing)}",
         )
     return positions, ignored
+
+
+def read_rows(file_name: str, data: bytes, columns: dict[str, list[str]], required: list[str]):
+    """Read the file's table. Returns (column positions, ignored headers, numbered rows below the header).
+    The payment import uses this too, with its own columns."""
+    table = read_table(file_name, data)
+    numbered = [(number, row) for number, row in enumerate(table, start=1) if any(text(c) for c in row)]
+    if not numbered:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No table found in this file")
+
+    header = numbered[0][1]
+    positions, ignored = find_columns(header, columns, required)
+    # A PDF or Word table that runs over 2 pages repeats its header: skip those.
+    body = [(n, row) for n, row in numbered[1:] if [text(c) for c in row] != [text(c) for c in header]]
+    if len(body) > MAX_ROWS:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            f"Too many rows: {len(body)}. Split the file into parts of at most {MAX_ROWS} rows",
+        )
+    return positions, ignored, body
 
 
 def to_date(value) -> date | None:
@@ -213,20 +233,7 @@ def to_phone(value: str) -> str | None:
 
 def check_file(session: Session, branch_id: int, file_name: str, data: bytes):
     """Read the file and check every row. Returns (good rows, bad rows, ignored headers)."""
-    table = read_table(file_name, data)
-    numbered = [(number, row) for number, row in enumerate(table, start=1) if any(text(c) for c in row)]
-    if not numbered:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "No table found in this file")
-
-    header_number, header = numbered[0]
-    positions, ignored = find_columns(header)
-    # A PDF or Word table that runs over 2 pages repeats its header: skip those.
-    body = [(n, row) for n, row in numbered[1:] if [text(c) for c in row] != [text(c) for c in header]]
-    if len(body) > MAX_ROWS:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_ENTITY,
-            f"Too many rows: {len(body)}. Split the file into parts of at most {MAX_ROWS} rows",
-        )
+    positions, ignored, body = read_rows(file_name, data, COLUMNS, REQUIRED)
 
     plans = {p.name.lower(): p.name for p in session.scalars(select(Plan).where(Plan.is_active))}
     used_phones = set(session.scalars(

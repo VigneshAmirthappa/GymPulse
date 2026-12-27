@@ -1,0 +1,150 @@
+<mat-card class="card-container">
+  <h3 class="card-title">Add payments from a file</h3>
+  <p class="text">
+    Excel, PDF or Word, with one table. It needs the columns Phone or email, Payment date, Amount,
+    Type (Membership or PT) and Plan. Add the members first.
+  </p>
+
+  <div class="choices-sub-container">
+    @if (isAdmin) {
+      <app-branch-picker (picked)="branchId.set($event.id)" />
+    }
+    <!-- The real file box is hidden, because it cannot be styled; the button opens it -->
+    <input
+      #fileBox
+      type="file"
+      accept=".xlsx,.pdf,.docx"
+      aria-label="Payments file"
+      hidden
+      (change)="chooseFile($event)"
+    />
+    <button
+      class="action"
+      matButton="outlined"
+      [disabled]="branchId() === null || saving()"
+      (click)="fileBox.click()"
+    >
+      Choose a file
+    </button>
+    @if (branchId() === null) {
+      <span>Pick a branch first.</span>
+    } @else if (file()) {
+      <span>{{ file()!.name }}</span>
+    }
+  </div>
+
+  @if (preview.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Checking the file" />
+  }
+
+  @if (savedMessage()) {
+    <p class="text" role="status">{{ savedMessage() }}</p>
+  }
+
+  @if (checkError()) {
+    <p class="text error" role="alert">{{ checkError() }}</p>
+    <button class="action" matButton="outlined" (click)="preview.reload()">Try again</button>
+  }
+
+  @if (preview.hasValue()) {
+    @let result = preview.value();
+    <p class="text" role="status">
+      {{ result.good_count }} of {{ result.total_rows }} rows are ready to save.
+      {{ result.bad_count }} have problems.
+    </p>
+
+    @if (result.good_count > 0) {
+      <button class="action" matButton="filled" [disabled]="saving()" (click)="save()">
+        {{ saving() ? 'Saving...' : 'Save the ready rows' }}
+      </button>
+    }
+    @if (saveError()) {
+      <p class="text error" role="alert">{{ saveError() }}</p>
+    }
+
+    @if (result.ignored_columns.length > 0) {
+      <p class="text">Columns not used: {{ result.ignored_columns.join(', ') }}</p>
+    }
+
+    @if (result.bad_rows.length > 0) {
+      <h4 class="section-title">Rows with problems</h4>
+      <div class="table-sub-container" tabindex="0" role="region" aria-label="Rows with problems">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="cell" scope="col">Row</th>
+              <th class="cell" scope="col">What to fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bad of result.bad_rows; track bad.row) {
+              <tr>
+                <th class="cell" scope="row">{{ bad.row }}</th>
+                <td class="cell">{{ bad.problems.join('. ') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (result.renewed_members.length > 0) {
+      <h4 class="section-title">Members who get a later end date</h4>
+      <div class="table-sub-container" tabindex="0" role="region" aria-label="Later end dates">
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="cell" scope="col">Name</th>
+              <th class="cell" scope="col">Plan ends now</th>
+              <th class="cell" scope="col">New end date</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of result.renewed_members; track member.member_id) {
+              <tr>
+                <th class="cell" scope="row">{{ member.member_name }}</th>
+                <td class="cell">{{ member.old_expiry_date | date: 'd MMM yyyy' }}</td>
+                <td class="cell">{{ member.new_expiry_date | date: 'd MMM yyyy' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (result.good_rows.length > 0) {
+      <h4 class="section-title">Payments ready to save</h4>
+      <div
+        class="table-sub-container"
+        tabindex="0"
+        role="region"
+        aria-label="Payments ready to save"
+      >
+        <table class="table">
+          <thead>
+            <tr>
+              <th class="cell" scope="col">Row</th>
+              <th class="cell" scope="col">Name</th>
+              <th class="cell" scope="col">Paid on</th>
+              <th class="cell" scope="col">Amount</th>
+              <th class="cell" scope="col">Type</th>
+              <th class="cell" scope="col">Plan or PT package</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (good of result.good_rows; track good.row) {
+              <tr>
+                <th class="cell" scope="row">{{ good.row }}</th>
+                <td class="cell">{{ good.member_name }}</td>
+                <td class="cell">{{ good.paid_on | date: 'd MMM yyyy' }}</td>
+                <td class="cell">{{ good.amount | rupees }}</td>
+                <td class="cell">{{ good.kind === 'pt' ? 'PT' : 'Membership' }}</td>
+                <td class="cell">{{ good.item }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</mat-card>

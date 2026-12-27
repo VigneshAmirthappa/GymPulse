@@ -34,5 +34,7 @@
         </table>
       </div>
     }
+    <!-- After adding a branch, the list loads again -->
+    <app-branch-form (saved)="branches.reload()" />
   }
 </mat-card>

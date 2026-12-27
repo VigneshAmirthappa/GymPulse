@@ -1,0 +1,30 @@
+:host {
+  display: block;
+  margin-top: 24px;
+}
+
+.form-title {
+  margin: 0 0 12px;
+  font: var(--mat-sys-title-small);
+}
+
+// On a small screen the boxes go below each other
+.form-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+
+  .field-sub-container {
+    width: 240px;
+  }
+}
+
+.message {
+  margin: 8px 0 0;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--mat-sys-error);
+}

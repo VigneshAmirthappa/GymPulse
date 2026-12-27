@@ -41,6 +41,24 @@ describe('BranchList', () => {
     expect(page.textContent).toContain('No branches yet');
   });
 
+  it('loads the list again after a branch was added', async () => {
+    backend.expectOne('/api/branches').flush(branches.slice(0, 1));
+    await fixture.whenStable();
+    const name = page.querySelector('input')!;
+    name.value = 'Velachery';
+    name.dispatchEvent(new Event('input'));
+    page.querySelector<HTMLButtonElement>('button[type=submit]')!.click();
+    backend.expectOne({ method: 'POST', url: '/api/branches' }).flush(branches[1]);
+
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      backend.expectOne({ method: 'GET', url: '/api/branches' }).flush(branches);
+    });
+    await fixture.whenStable();
+    expect(rows()).toHaveLength(2);
+    expect(page.textContent).toContain('Velachery was added.'); // still there
+  });
+
   it('shows an error, and can try again', async () => {
     backend.expectOne('/api/branches').flush('', { status: 500, statusText: 'Error' });
     await fixture.whenStable();

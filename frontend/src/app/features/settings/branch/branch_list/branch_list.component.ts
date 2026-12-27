@@ -4,9 +4,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
-import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
-import { errorMessage } from '../../../shared/helpers/http.helper';
-import { Branch } from '../../../shared/interfaces/branch.interface';
+import { API_ENDPOINTS } from '../../../../shared/constants/api_endpoints.constant';
+import { errorMessage } from '../../../../shared/helpers/http.helper';
+import { Branch } from '../../../../shared/interfaces/branch.interface';
 import { BranchForm } from '../branch_form/branch_form.component';
 
 // All branches of the gym, on the Settings page

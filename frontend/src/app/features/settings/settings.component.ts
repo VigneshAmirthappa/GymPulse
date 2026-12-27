@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { BranchList } from './branch_list/branch_list.component';
+import { BranchList } from './branch/branch_list/branch_list.component';
 
 // Only the admin can open this page
 @Component({

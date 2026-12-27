@@ -31,4 +31,8 @@ export const API_ENDPOINTS = {
     `${API_BASE}/campaigns/${campaignId}/drafts/${draftId}`,
   // Notes that a person sent the approved messages
   campaignSent: (campaignId: number) => `${API_BASE}/campaigns/${campaignId}/sent`,
+
+  // Settings page
+  plans: `${API_BASE}/plans`, // the membership plans on sale
+  plan: (planId: number) => `${API_BASE}/plans/${planId}`, // to change one
 };

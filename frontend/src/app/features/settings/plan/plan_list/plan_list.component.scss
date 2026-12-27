@@ -1,0 +1,41 @@
+.card-container {
+  padding: 16px;
+
+  .card-title {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+
+  // Lets the table scroll sideways on a small screen
+  .table-sub-container {
+    overflow-x: auto;
+
+    .table {
+      margin-top: 8px;
+
+      .cell {
+        padding: 6px 32px 6px 0;
+        text-align: left;
+      }
+
+      .row-name {
+        font-weight: 500;
+      }
+
+      // Lines up the digits
+      .number {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+    }
+  }
+
+  // Keeps the button as wide as its text
+  .action {
+    align-self: flex-start;
+  }
+
+  .error {
+    color: var(--mat-sys-error);
+  }
+}

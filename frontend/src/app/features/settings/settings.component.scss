@@ -1,3 +1,10 @@
 .title {
   margin: 0 0 16px;
 }
+
+// The cards, one below the other
+.cards-container {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); // a wide table scrolls inside its card
+  gap: 16px;
+}

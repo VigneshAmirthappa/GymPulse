@@ -26,7 +26,7 @@ cp .env.example .env          # then edit .env and set your own passwords
 docker compose up --build
 ```
 
-Then open http://localhost:8000/health. You should see:
+This starts the database, the API and the screens. Open http://localhost:8000/health to check the API. You should see:
 
 ```json
 {"database": "ok"}
@@ -47,6 +47,16 @@ docker compose exec api python -m app.seed
 ```
 
 This empties every table first, so you can run it again at any time. Demo logins: `admin@gympulse.example`, or a manager such as `manager.annanagar@gympulse.example`, all with password `demo1234`.
+
+Now open **http://localhost:8080** and log in.
+
+To change the screens and see each change right away, use Angular's own server instead (needs [Node.js](https://nodejs.org) 24). It runs at http://localhost:4200 and uses the same API:
+
+```bash
+cd frontend
+npm install
+npm start
+```
 
 To stop everything, press `Ctrl+C`, then run `docker compose down`.
 
@@ -374,9 +384,15 @@ GitHub Actions runs the same tests on every push. The badge at the top shows the
 
 ```
 GymPulse/
-├── docker-compose.yml      starts the api and db containers
+├── docker-compose.yml      starts the db, api and frontend containers
 ├── .env.example            sample settings; copy to .env
 ├── .github/workflows/ci.yml  runs the tests on GitHub
+├── frontend/               the screens (Angular)
+│   ├── Dockerfile          builds the frontend container
+│   ├── nginx.conf          web server settings: serves the screens, sends /api calls to the API
+│   └── src/app/
+│       ├── features/       one folder per screen
+│       └── shared/         parts that more than one screen uses
 └── backend/
     ├── Dockerfile          builds the api container
     ├── requirements.txt    packages the app needs

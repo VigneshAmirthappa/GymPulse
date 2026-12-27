@@ -1,21 +1,21 @@
 // As many cards in a row as fit, each at least 200px wide
-.cards {
+.cards-container {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
-}
 
-mat-card {
-  padding: 16px;
-  gap: 4px;
-}
+  .card-sub-container {
+    padding: 16px;
+    gap: 4px;
 
-mat-icon {
-  color: var(--mat-sys-primary);
-}
+    .icon {
+      color: var(--mat-sys-primary);
+    }
 
-.number {
-  font: var(--mat-sys-headline-medium);
+    .number {
+      font: var(--mat-sys-headline-medium);
+    }
+  }
 }
 
 .error {

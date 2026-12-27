@@ -1,5 +1,5 @@
-<mat-card>
-  <h3>Target planner</h3>
+<mat-card class="card-container">
+  <h3 class="card-title">Target planner</h3>
 
   @if (branchId() === null) {
     <p>Pick a branch to see its goal and plan.</p>
@@ -17,26 +17,26 @@
     } @else {
       <p class="error" role="alert">Could not load the target plan.</p>
     }
-    <button matButton="outlined" (click)="plan.reload()">Try again</button>
+    <button class="action" matButton="outlined" (click)="plan.reload()">Try again</button>
   }
 
   @if (plan.hasValue()) {
     @let reply = plan.value();
 
     <p>For 3 months from {{ reply.quarter_start | date: 'MMM yyyy' }}</p>
-    <div class="amounts">
+    <div class="amounts-sub-container">
       @if (reply.target !== null) {
-        <div>
+        <div class="amount-sub-container">
           <span>Goal</span>
           <span class="number">{{ reply.target | rupees }}</span>
         </div>
       }
-      <div>
+      <div class="amount-sub-container">
         <span>Forecast</span>
         <span class="number">{{ reply.forecast | rupees }}</span>
       </div>
       @if (reply.gap !== null) {
-        <div>
+        <div class="amount-sub-container">
           <span>Gap</span>
           <span class="number">{{ reply.gap | rupees }}</span>
         </div>
@@ -51,33 +51,35 @@
     } @else if (reply.on_track) {
       <p>On track: the forecast reaches the goal.</p>
     } @else {
-      <h4>How to close the gap</h4>
-      <div class="table-box">
-        <table>
+      <h4 class="section-title">How to close the gap</h4>
+      <div class="table-sub-container">
+        <table class="table">
           <thead>
             <tr>
-              <th scope="col">Action</th>
-              <th scope="col">How many</th>
-              <th scope="col">At most</th>
-              <th scope="col">Each brings</th>
-              <th scope="col">Total</th>
+              <th class="cell row-name" scope="col">Action</th>
+              <th class="cell" scope="col">How many</th>
+              <th class="cell" scope="col">At most</th>
+              <th class="cell" scope="col">Each brings</th>
+              <th class="cell" scope="col">Total</th>
             </tr>
           </thead>
           <tbody>
             @for (action of reply.actions; track action.lever) {
               <tr>
-                <th scope="row">{{ leverNames[action.lever] }}</th>
-                <td>{{ action.count | number }}</td>
-                <td>{{ action.limit === null ? 'No limit' : (action.limit | number) }}</td>
-                <td>{{ action.value | rupees }}</td>
-                <td>{{ action.brings | rupees }}</td>
+                <th class="cell row-name" scope="row">{{ leverNames[action.lever] }}</th>
+                <td class="cell">{{ action.count | number }}</td>
+                <td class="cell">
+                  {{ action.limit === null ? 'No limit' : (action.limit | number) }}
+                </td>
+                <td class="cell">{{ action.value | rupees }}</td>
+                <td class="cell">{{ action.brings | rupees }}</td>
               </tr>
             }
           </tbody>
           <tfoot>
             <tr>
-              <th scope="row" colspan="4">All together</th>
-              <td>{{ reply.brings | rupees }}</td>
+              <th class="cell row-name" scope="row" colspan="4">All together</th>
+              <td class="cell">{{ reply.brings | rupees }}</td>
             </tr>
           </tfoot>
         </table>

@@ -1,5 +1,5 @@
-<mat-card>
-  <h3>{{ table().title }}</h3>
+<mat-card class="card-container">
+  <h3 class="card-title">{{ table().title }}</h3>
 
   @if (members.isLoading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading the members" />
@@ -7,45 +7,45 @@
 
   @if (members.error()) {
     <p class="error" role="alert">Could not load the members.</p>
-    <button matButton="outlined" (click)="members.reload()">Try again</button>
+    <button class="action" matButton="outlined" (click)="members.reload()">Try again</button>
   }
 
   @if (members.hasValue()) {
     @if (members.value().length === 0) {
       <p>{{ table().empty }}</p>
     } @else {
-      <div class="table-box">
-        <table>
+      <div class="table-sub-container">
+        <table class="table">
           <thead>
             <tr>
-              <th scope="col">Name</th>
+              <th class="cell" scope="col">Name</th>
               <!-- Needed only when all branches are mixed -->
               @if (branchId() === null) {
-                <th scope="col">Branch</th>
+                <th class="cell" scope="col">Branch</th>
               }
               @if (kind() === 'high_risk') {
-                <th scope="col" class="amount">Chance</th>
+                <th scope="col" class="cell amount">Chance</th>
               }
-              <th scope="col">Plan ends</th>
+              <th class="cell" scope="col">Plan ends</th>
             </tr>
           </thead>
           <tbody>
             @for (member of members.value(); track member.id) {
               <tr>
-                <th scope="row">{{ member.full_name }}</th>
+                <th class="cell" scope="row">{{ member.full_name }}</th>
                 @if (branchId() === null) {
-                  <td>{{ member.branch_name }}</td>
+                  <td class="cell">{{ member.branch_name }}</td>
                 }
                 @if (kind() === 'high_risk') {
-                  <td class="amount">{{ member.churn_score | percent }}</td>
+                  <td class="cell amount">{{ member.churn_score | percent }}</td>
                 }
-                <td>{{ member.expiry_date | date: 'd MMM yyyy' }}</td>
+                <td class="cell">{{ member.expiry_date | date: 'd MMM yyyy' }}</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
-      <a matButton routerLink="/members">See all members</a>
+      <a class="action" matButton routerLink="/members">See all members</a>
     }
   }
 </mat-card>

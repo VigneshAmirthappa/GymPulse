@@ -1,7 +1,7 @@
-<mat-card>
+<mat-card class="card-container">
   @if (members.error()) {
     <p class="error" role="alert">Could not load the members.</p>
-    <button matButton="outlined" (click)="members.reload()">Try again</button>
+    <button class="action" matButton="outlined" (click)="members.reload()">Try again</button>
   } @else {
     <!-- AG Grid draws the whole table: headings, filters, rows and pages -->
     <ag-grid-angular

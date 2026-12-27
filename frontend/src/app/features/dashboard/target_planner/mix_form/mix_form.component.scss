@@ -1,25 +1,25 @@
-h4 {
+.section-title {
   margin: 16px 0 0;
   font: var(--mat-sys-title-medium);
 }
 
-form {
+.form-container {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px 16px;
-}
 
-mat-form-field {
-  width: 200px;
-}
+  .field-sub-container {
+    width: 200px;
 
-// Hides the up and down arrows of the number box
-input {
-  appearance: textfield;
+    // Hides the up and down arrows of the number box
+    .number-box {
+      appearance: textfield;
 
-  &::-webkit-inner-spin-button {
-    appearance: none;
+      &::-webkit-inner-spin-button {
+        appearance: none;
+      }
+    }
   }
 }
 

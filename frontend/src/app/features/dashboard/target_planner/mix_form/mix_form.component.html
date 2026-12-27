@@ -1,11 +1,11 @@
-<h4>Change the mix</h4>
+<h4 class="section-title">Change the mix</h4>
 <p>How much of the gap should each action close?</p>
 
-<form [formRoot]="mixForm">
+<form class="form-container" [formRoot]="mixForm">
   @for (lever of levers; track lever) {
-    <mat-form-field floatLabel="always">
+    <mat-form-field class="field-sub-container" floatLabel="always">
       <mat-label>{{ leverNames[lever] }}</mat-label>
-      <input matInput type="number" [formField]="mixForm[lever]" />
+      <input class="number-box" matInput type="number" [formField]="mixForm[lever]" />
       <span matTextSuffix>%</span>
       @for (error of mixForm[lever]().errors(); track error.kind) {
         <mat-error>{{ error.message }}</mat-error>

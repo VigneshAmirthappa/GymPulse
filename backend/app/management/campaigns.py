@@ -16,7 +16,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, ConfigDict, StringConstraints
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.ai_agent.guardrails import hide_contacts
@@ -118,6 +118,24 @@ def find_unsent_campaign(campaign_id: int, user: User, session: Session, lock: b
     return campaign
 
 
+def delete_older_unsent(new_campaign_id: int, session: Session) -> None:
+    """Delete the older campaigns of the same branch and kind, so a member is not in the list twice.
+    Campaigns that were sent stay: they show what the members received."""
+    new = session.get(Campaign, new_campaign_id)
+    older = select(Campaign.id).where(
+        Campaign.branch_id == new.branch_id,
+        Campaign.campaign_type == new.campaign_type,
+        Campaign.status != "sent",
+        Campaign.id < new.id,
+    )
+    # with_for_update: nobody can approve them or mark them as sent while we delete
+    older_ids = session.scalars(older.with_for_update()).all()
+    # The messages first, because they point to their campaign
+    session.execute(delete(CampaignDraft).where(CampaignDraft.campaign_id.in_(older_ids)))
+    session.execute(delete(Campaign).where(Campaign.id.in_(older_ids)))
+    session.commit()
+
+
 @router.post("/run", response_model=TeamResult)
 async def run_team(
     body: TeamRequest,
@@ -126,7 +144,8 @@ async def run_team(
     session: Session = Depends(get_session),
 ):
     """Ask the AI team to write messages to members whose membership ends in the next 7 days.
-    They are saved as drafts, for a person to check. This uses the paid AI, and can take a minute or more."""
+    They are saved as drafts, for a person to check, and replace the older messages of the same branch
+    and kind that were not sent. This uses the paid AI, and can take a minute or more."""
     branch = session.get(Branch, allowed_branch_id(user, body.branch_id))
     if branch is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f"There is no branch {body.branch_id}")
@@ -140,6 +159,10 @@ async def run_team(
         answer, campaign_id = await run_renewal_team(request, login.credentials)
     except AINotAvailable as error:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, str(error)) from None
+
+    # Only now, so the older messages stay when the team fails or finds no members
+    if campaign_id is not None:
+        delete_older_unsent(campaign_id, session)
     return TeamResult(campaign_id=campaign_id, answer=hide_contacts(answer))
 
 

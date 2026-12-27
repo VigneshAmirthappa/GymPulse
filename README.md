@@ -286,7 +286,7 @@ Contact details in a `rules` answer are not hidden: that AI only sees your rules
 
 ### Approving messages
 
-The renewal team only writes drafts. Ask for them in the chat, or with `POST /campaigns/run` and `{"branch_id": 1, "campaign_type": "renewal"}` (or `pt`, `upgrade`): that is the **Run AI team** button on the Campaigns page. They stay in the database until **a person approves them**, also if that takes days. The reply of `POST /chat` has the `campaign_id`.
+The renewal team only writes drafts. Ask for them in the chat, or with `POST /campaigns/run` and `{"branch_id": 1, "campaign_type": "renewal"}` (or `pt`, `upgrade`): that is the **Run AI team** button on the Campaigns page. The button replaces older messages of the same branch and kind, unless they are marked as sent; the chat only adds new ones. Messages stay in the database until **a person approves them**, also if that takes days. The reply of `POST /chat` has the `campaign_id`.
 
 | Step | Call |
 |---|---|

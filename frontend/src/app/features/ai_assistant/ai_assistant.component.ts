@@ -1,13 +1,15 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { form, FormField, FormRoot, maxLength, readonly } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { firstValueFrom } from 'rxjs';
+import { lastValueFrom, tap } from 'rxjs';
 import { API_ENDPOINTS } from '../../shared/constants/api_endpoints.constant';
+import { readChatLines } from '../../shared/helpers/chat_lines.helper';
 import { errorMessage } from '../../shared/helpers/error_message.helper';
+import { ChatLine } from '../../shared/interfaces/chat_line.interface';
 import { ChatMessage } from '../../shared/interfaces/chat_message.interface';
 import { ChatReply } from '../../shared/interfaces/chat_reply.interface';
 
@@ -30,6 +32,7 @@ export class AiAssistant {
 
   messages = signal<ChatMessage[]>([]); // the conversation, oldest first
   waiting = signal(false); // true until the answer arrives
+  liveSteps = signal<string[]>([]); // what the assistant did so far, while waiting
   error = signal('');
 
   // What the user types
@@ -50,10 +53,10 @@ export class AiAssistant {
     this.addMessage({ from: 'user', text });
     this.question.set({ message: '' });
     this.error.set('');
+    this.liveSteps.set([]);
     this.waiting.set(true);
     try {
-      const request = this.http.post<ChatReply>(API_ENDPOINTS.chat, { message: text });
-      const reply = await firstValueFrom(request);
+      const reply = await this.askAssistant(text);
       this.addMessage({
         from: 'assistant',
         text: reply.answer,
@@ -67,6 +70,33 @@ export class AiAssistant {
     } finally {
       this.waiting.set(false);
     }
+  }
+
+  // Shows each step as it arrives, and returns the answer at the end
+  private async askAssistant(message: string): Promise<ChatReply> {
+    let lines: ChatLine[] = [];
+    const request = this.http.post(
+      API_ENDPOINTS.chatStream,
+      { message },
+      { observe: 'events', reportProgress: true, responseType: 'text' }, // tell us about each new part
+    );
+    await lastValueFrom(
+      request.pipe(
+        tap((event) => {
+          // A new part arrived: partialText is all the text so far
+          if (event.type === HttpEventType.DownloadProgress) {
+            lines = readChatLines(event.partialText ?? '');
+          }
+          // Everything arrived
+          if (event.type === HttpEventType.Response) lines = readChatLines(event.body ?? '');
+          this.liveSteps.set(lines.filter((line) => line.type === 'step').map((line) => line.step));
+        }),
+      ),
+    );
+
+    const last = lines.at(-1);
+    if (last?.type === 'reply') return last.reply;
+    throw new HttpErrorResponse({ error: last }); // an error line has the reason in detail
   }
 
   // A new message list each time added on top of old messages

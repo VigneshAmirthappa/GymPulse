@@ -84,6 +84,16 @@
         }
       }
 
+      // The steps so far, while waiting for the answer
+      .live-steps-sub-container {
+        padding-left: 14px;
+
+        .live-step {
+          margin: 0 0 4px;
+          color: var(--mat-sys-on-surface-variant);
+        }
+      }
+
       .hint {
         margin: 0;
         color: var(--mat-sys-on-surface-variant);

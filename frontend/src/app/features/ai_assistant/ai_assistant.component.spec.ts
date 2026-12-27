@@ -1,8 +1,10 @@
+import { HttpEventType } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ChatReply } from '../../shared/interfaces/chat_reply.interface';
 import { AiAssistant } from './ai_assistant.component';
 
-const CHAT_URL = '/api/chat';
+const CHAT_URL = '/api/chat/stream';
 
 describe('AiAssistant', () => {
   let fixture: ComponentFixture<AiAssistant>;
@@ -11,13 +13,23 @@ describe('AiAssistant', () => {
   let sendButton: HTMLButtonElement;
   let backend: HttpTestingController; // pretend backend, so no AI is called
 
-  const reply = {
+  const reply: ChatReply = {
     path: 'rules',
     answer: 'Yes, for 30 days.',
     sources: [],
     campaign_id: null,
     steps: ['Checked your message', 'Searched the gym rules'],
   };
+
+  // The lines the backend sends: every step, then the answer
+  function linesOf(answer: ChatReply) {
+    const steps = answer.steps.map((step) => ({ type: 'step', step }));
+    return toText([...steps, { type: 'reply', reply: answer }]);
+  }
+
+  function toText(lines: object[]) {
+    return lines.map((line) => JSON.stringify(line) + '\n').join('');
+  }
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
@@ -63,7 +75,7 @@ describe('AiAssistant', () => {
     expect(box.value).toBe('');
     expect(box.readOnly).toBe(true);
 
-    request.flush(reply);
+    request.flush(linesOf(reply));
     await vi.waitFor(() =>
       expect(shownMessages()).toEqual(['Can I freeze my plan?', 'Yes, for 30 days.']),
     );
@@ -78,7 +90,7 @@ describe('AiAssistant', () => {
       { rule: '4.2', section: 'Freezing a membership', page: 3, text: 'Up to 30 days a year.' },
       { rule: '', section: '', page: 5, text: 'Ask at the front desk.' }, // a PDF without numbers
     ];
-    backend.expectOne(CHAT_URL).flush({ ...reply, sources });
+    backend.expectOne(CHAT_URL).flush(linesOf({ ...reply, sources }));
     await vi.waitFor(() => expect(page.querySelectorAll('.source').length).toBe(2));
 
     const names = Array.from(page.querySelectorAll('.source-name')).map((name) =>
@@ -90,7 +102,7 @@ describe('AiAssistant', () => {
 
   it('shows no rules part when the answer has no rules', async () => {
     ask('How many members do I have?');
-    backend.expectOne(CHAT_URL).flush({ ...reply, path: 'data', answer: '120 members.' });
+    backend.expectOne(CHAT_URL).flush(linesOf({ ...reply, path: 'data', answer: '120 members.' }));
     await vi.waitFor(() => expect(shownMessages().length).toBe(2));
     expect(page.querySelector('.sources-sub-container')).toBeNull();
   });
@@ -98,7 +110,7 @@ describe('AiAssistant', () => {
   it('lists what the assistant did, closed until clicked', async () => {
     ask('Can I freeze my plan?');
     expect(page.querySelector('.steps-sub-container')).toBeNull(); // no steps under the question
-    backend.expectOne(CHAT_URL).flush(reply);
+    backend.expectOne(CHAT_URL).flush(linesOf(reply));
     await vi.waitFor(() => expect(page.querySelector('.steps-sub-container')).not.toBeNull());
 
     const list = page.querySelector<HTMLDetailsElement>('.steps-sub-container')!;
@@ -107,10 +119,47 @@ describe('AiAssistant', () => {
     expect(steps).toEqual(reply.steps);
   });
 
+  it('shows each step while waiting', async () => {
+    ask('Can I freeze my plan?');
+    const request = backend.expectOne(CHAT_URL);
+    const liveSteps = () =>
+      Array.from(page.querySelectorAll('.live-step')).map((step) => step.textContent);
+    const receive = (partialText: string) => {
+      request.event({ type: HttpEventType.DownloadProgress, loaded: 1, partialText });
+      fixture.detectChanges();
+    };
+    const text = linesOf(reply);
+    const firstLine = text.indexOf('\n') + 1;
+
+    receive(text.slice(0, firstLine));
+    expect(liveSteps()).toEqual(['✓ Checked your message']);
+    receive(text.slice(0, firstLine + 10)); // half of the next line: wait for the rest
+    expect(liveSteps()).toEqual(['✓ Checked your message']);
+    expect(page.textContent).toContain('Thinking...');
+
+    request.flush(text);
+    await vi.waitFor(() => expect(shownMessages().length).toBe(2));
+    await fixture.whenStable();
+    expect(liveSteps()).toEqual([]); // now they are in the closed list
+  });
+
+  it('shows the reason when a later step fails', async () => {
+    ask('Can I freeze my plan?');
+    const step = { type: 'step', step: 'Checked your message' };
+    const error = { type: 'error', detail: 'The AI could not answer' };
+    backend.expectOne(CHAT_URL).flush(toText([step, error]));
+    await vi.waitFor(() =>
+      expect(page.querySelector('[role=alert]')!.textContent).toBe('The AI could not answer'),
+    );
+    await fixture.whenStable();
+    expect(box.value).toBe('Can I freeze my plan?');
+    expect(page.querySelector('.live-step')).toBeNull();
+  });
+
   it('puts the question back in the box when it fails', async () => {
     ask('Can I freeze my plan?');
     const error = { status: 503, statusText: 'Error' };
-    backend.expectOne(CHAT_URL).flush({ detail: 'The AI is not set up yet' }, error);
+    backend.expectOne(CHAT_URL).flush('{"detail": "The AI is not set up yet"}', error);
     await vi.waitFor(() =>
       expect(page.querySelector('[role=alert]')!.textContent).toContain('not set up yet'),
     );

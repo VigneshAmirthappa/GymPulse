@@ -38,7 +38,12 @@
         <p class="hint">Ask about the gym rules, your members or your numbers.</p>
       }
       @if (waiting()) {
-        <p class="hint">Thinking...</p>
+        <div class="live-steps-sub-container">
+          @for (step of liveSteps(); track $index) {
+            <p class="live-step">✓ {{ step }}</p>
+          }
+          <p class="hint">Thinking...</p>
+        </div>
       }
     </div>
   </div>

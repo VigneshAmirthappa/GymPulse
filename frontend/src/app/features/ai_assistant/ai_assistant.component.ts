@@ -54,7 +54,7 @@ export class AiAssistant {
     try {
       const request = this.http.post<ChatReply>(API_ENDPOINTS.chat, { message: text });
       const reply = await firstValueFrom(request);
-      this.addMessage({ from: 'assistant', text: reply.answer });
+      this.addMessage({ from: 'assistant', text: reply.answer, sources: reply.sources });
     } catch (error) {
       this.error.set(errorMessage(error, 'Could not get an answer. Please try again.'));
       this.messages.update((messages) => messages.slice(0, -1)); // take the question back

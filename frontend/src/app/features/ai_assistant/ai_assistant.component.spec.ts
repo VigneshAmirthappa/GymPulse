@@ -66,6 +66,29 @@ describe('AiAssistant', () => {
     expect(box.readOnly).toBe(false);
   });
 
+  it('shows the gym rules behind the answer', async () => {
+    ask('Can I freeze my plan?');
+    const sources = [
+      { rule: '4.2', section: 'Freezing a membership', page: 3, text: 'Up to 30 days a year.' },
+      { rule: '', section: '', page: 5, text: 'Ask at the front desk.' }, // a PDF without numbers
+    ];
+    backend.expectOne(CHAT_URL).flush({ ...reply, sources });
+    await vi.waitFor(() => expect(page.querySelectorAll('.source').length).toBe(2));
+
+    const names = Array.from(page.querySelectorAll('.source-name')).map((name) =>
+      name.textContent!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(names).toEqual(['Rule 4.2 · Freezing a membership · page 3', 'page 5']);
+    expect(page.querySelector('.source-text')!.textContent).toBe('Up to 30 days a year.');
+  });
+
+  it('shows no rules part when the answer has no rules', async () => {
+    ask('How many members do I have?');
+    backend.expectOne(CHAT_URL).flush({ ...reply, path: 'data', answer: '120 members.' });
+    await vi.waitFor(() => expect(shownMessages().length).toBe(2));
+    expect(page.querySelector('.sources-sub-container')).toBeNull();
+  });
+
   it('puts the question back in the box when it fails', async () => {
     ask('Can I freeze my plan?');
     const error = { status: 503, statusText: 'Error' };

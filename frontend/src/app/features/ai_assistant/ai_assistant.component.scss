@@ -36,6 +36,33 @@
         }
       }
 
+      // The gym rules behind the answer above
+      .sources-sub-container {
+        align-self: flex-start;
+        max-width: 75%;
+        padding-left: 14px;
+        border-left: 3px solid var(--mat-sys-primary);
+
+        .sources-title {
+          margin: 0 0 4px;
+          color: var(--mat-sys-on-surface-variant);
+        }
+
+        .source {
+          margin-top: 4px;
+
+          .source-name {
+            cursor: pointer;
+          }
+
+          .source-text {
+            margin: 4px 0 8px;
+            white-space: pre-line; // keeps the line breaks of the rule
+            overflow-wrap: anywhere;
+          }
+        }
+      }
+
       .hint {
         margin: 0;
         color: var(--mat-sys-on-surface-variant);

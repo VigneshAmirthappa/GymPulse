@@ -5,6 +5,25 @@
     <div class="messages-sub-container">
       @for (message of messages(); track $index) {
         <p class="message" [class.from-user]="message.from === 'user'">{{ message.text }}</p>
+        @if (message.sources?.length) {
+          <div class="sources-sub-container">
+            <p class="sources-title">From the gym rules</p>
+            @for (source of message.sources; track $index) {
+              <details class="source">
+                <summary class="source-name">
+                  @if (source.rule) {
+                    Rule {{ source.rule }} ·
+                  }
+                  @if (source.section) {
+                    {{ source.section }} ·
+                  }
+                  page {{ source.page }}
+                </summary>
+                <p class="source-text">{{ source.text }}</p>
+              </details>
+            }
+          </div>
+        }
       } @empty {
         <p class="hint">Ask about the gym rules, your members or your numbers.</p>
       }

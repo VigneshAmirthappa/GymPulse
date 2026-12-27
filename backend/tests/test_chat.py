@@ -64,7 +64,10 @@ def test_each_path_gives_its_own_answer(client, monkeypatch, path, text):
     monkeypatch.setattr(graph, "answer_question", lambda question: pytest.fail("the rules were searched"))
     response = say(client)
     assert response.status_code == 200
-    assert response.json() == {"path": path, "answer": text, "sources": [], "campaign_id": None}
+    assert response.json() == {
+        "path": path, "answer": text, "sources": [], "campaign_id": None,
+        "steps": ["Checked your message", "Decided that this is not about the gym"],
+    }
     assert len(sent) == 1  # one AI call for each message
 
 
@@ -79,7 +82,11 @@ def test_the_rules_path_answers_with_the_exact_rule(client, monkeypatch):
     monkeypatch.setattr(graph, "answer_question", answer_question)
     reply = say(client, "  Can I pause my plan?  ").json()
     assert reply == {
-        "path": "rules", "answer": "Yes, you can.", "sources": [FREEZE_RULE.model_dump()], "campaign_id": None
+        "path": "rules", "answer": "Yes, you can.", "sources": [FREEZE_RULE.model_dump()], "campaign_id": None,
+        "steps": [
+            "Checked your message", "Decided to look in the gym rules", "Searched the gym rules",
+            "Checked that the answer has a rule behind it",
+        ],
     }
     # The router and the rules path both get the user's own message.
     assert sent[0][1] == ("human", "Can I pause my plan?")
@@ -89,6 +96,11 @@ def test_the_rules_path_answers_with_the_exact_rule(client, monkeypatch):
 def test_the_ai_cannot_invent_a_path():
     with pytest.raises(ValidationError):
         pick("delete_everything")
+
+
+def test_each_message_starts_a_new_list_of_steps(client, monkeypatch):
+    pretend_ai(monkeypatch, pick("off_topic"))
+    assert say(client).json()["steps"] == say(client).json()["steps"]
 
 
 def test_no_rules_uploaded_yet(client, monkeypatch):

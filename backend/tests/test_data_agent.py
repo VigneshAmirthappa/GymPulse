@@ -65,7 +65,13 @@ def test_the_ai_gets_the_same_numbers_as_the_dashboard(url, engine, pretend_ai, 
     pretend_ai.replies = [ask_for("get_branch_summary"), AIMessage("Here are your numbers.")]
     response = say(url, engine, email)
     assert response.status_code == 200
-    assert response.json() == {"path": "data", "answer": "Here are your numbers.", "sources": [], "campaign_id": None}
+    assert response.json() == {
+        "path": "data", "answer": "Here are your numbers.", "sources": [], "campaign_id": None,
+        "steps": [
+            "Checked your message", "Decided to look up the gym's numbers", "Asked for the key numbers",
+            "Wrote the answer", "Checked the answer",
+        ],
+    }
 
     dashboard = httpx.get(f"{url}/dashboard/kpis", headers=headers(token_for(engine, email))).json()
     [result] = tool_results(pretend_ai.turns[1])
@@ -104,9 +110,10 @@ def test_a_manager_gets_a_refusal_and_no_numbers_of_another_branch(url, engine, 
 
 def test_the_ai_only_gets_tools_that_read(url, engine, pretend_ai):
     pretend_ai.replies = [ask_for("mark_campaign_sent", campaign_id=1), AIMessage("I cannot do that.")]
-    say(url, engine)
-    assert pretend_ai.turns[0]["tools"] == DATA_TOOLS
-    assert not DATA_TOOLS & {"save_campaign_drafts", "mark_campaign_sent"}
+    steps = say(url, engine).json()["steps"]
+    assert steps[2:] == ["Wrote the answer", "Checked the answer"]  # a tool that did not run is not a step
+    assert pretend_ai.turns[0]["tools"] == set(DATA_TOOLS)
+    assert not set(DATA_TOOLS) & {"save_campaign_drafts", "mark_campaign_sent"}
     # Even if it asks for one anyway, the tool does not run.
     [result] = tool_results(pretend_ai.turns[1])
     assert "mark_campaign_sent is not a valid tool" in result
@@ -115,7 +122,9 @@ def test_the_ai_only_gets_tools_that_read(url, engine, pretend_ai):
 def test_the_loop_always_ends(url, engine, pretend_ai):
     pretend_ai.replies = [ask_for("get_revenue") for _ in range(MOST_ROUNDS - 1)]
     pretend_ai.replies.append(AIMessage("That is all I found."))
-    assert say(url, engine).json()["answer"] == "That is all I found."
+    reply = say(url, engine).json()
+    assert reply["answer"] == "That is all I found."
+    assert reply["steps"].count("Asked for the revenue") == 1  # used 5 times, listed once
     # In the last round the AI may not ask for a tool any more.
     assert [turn["tool_choice"] for turn in pretend_ai.turns][-2:] == ["auto", "none"]
 

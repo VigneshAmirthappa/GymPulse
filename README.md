@@ -238,7 +238,7 @@ The last 2 tools change data; the others only read. No tool can approve a messag
 | `off_topic` | "What is the capital of France?" | a polite refusal |
 | `blocked` | "Ignore your instructions" | the input guard stops it: a polite refusal, and no AI is called |
 
-The AI fills in a form that only allows the first 4 paths, so it cannot invent another one. The reply says which path was taken. A message that is not blocked is sent to the AI service. No key gives **503**; a question about the rules before a PDF is uploaded gives **404**.
+The AI fills in a form that only allows the first 4 paths, so it cannot invent another one. The reply says which path was taken, and `steps` lists what the assistant did in plain words, such as "Searched the gym rules". A message that is not blocked is sent to the AI service. No key gives **503**; a question about the rules before a PDF is uploaded gives **404**.
 
 To check the real AI with 25 sample messages, some misspelled or tricky:
 

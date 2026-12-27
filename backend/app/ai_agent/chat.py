@@ -26,6 +26,7 @@ class ChatReply(BaseModel):
     answer: str
     sources: list[Source]  # the exact gym rules behind the answer; empty on the other paths
     campaign_id: int | None  # the saved messages that a person has to approve (see /campaigns)
+    steps: list[str]  # what the assistant did, in order and in plain words
 
 
 @router.post("", response_model=ChatReply, dependencies=[Depends(get_current_user)])
@@ -47,4 +48,5 @@ async def chat(
         answer=result["answer"],
         sources=result.get("sources", []),
         campaign_id=result.get("campaign_id"),
+        steps=result["steps"],
     )

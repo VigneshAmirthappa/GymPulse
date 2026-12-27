@@ -297,7 +297,9 @@ def test_the_answer_says_what_was_really_saved(url, engine, monkeypatch):
     assert "No message was saved for: Ravi." in answer
 
     pretend_run(monkeypatch)
-    assert "No drafts were saved" in say(url, engine).json()["answer"]
+    reply = say(url, engine).json()
+    assert "No drafts were saved" in reply["answer"]
+    assert reply["steps"][-2:] == ["Did not save any messages", "Checked the answer"]
 
 
 def test_the_ai_fails(url, engine, monkeypatch):

@@ -1,0 +1,104 @@
+<mat-card>
+  <h3>Add members from a file</h3>
+  <p>
+    Excel, PDF or Word, with one table. It needs the columns Full name, Join date and Expiry date.
+  </p>
+
+  <div class="choices">
+    @if (isAdmin) {
+      <app-branch-picker (picked)="branchId.set($event.id)" />
+    }
+    <!-- The real file box is hidden, because it cannot be styled; the button opens it -->
+    <input
+      #fileBox
+      type="file"
+      accept=".xlsx,.pdf,.docx"
+      aria-label="Members file"
+      hidden
+      (change)="chooseFile($event)"
+    />
+    <button matButton="outlined" [disabled]="branchId() === null" (click)="fileBox.click()">
+      Choose a file
+    </button>
+    @if (branchId() === null) {
+      <span>Pick a branch first.</span>
+    } @else if (file()) {
+      <span>{{ file()!.name }}</span>
+    }
+  </div>
+
+  @if (preview.isLoading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Checking the file" />
+  }
+
+  @if (errorMessage()) {
+    <p class="error" role="alert">{{ errorMessage() }}</p>
+    <button matButton="outlined" (click)="preview.reload()">Try again</button>
+  }
+
+  @if (preview.hasValue()) {
+    @let result = preview.value();
+    <p role="status">
+      {{ result.good_count }} of {{ result.total_rows }} rows are ready to save.
+      {{ result.bad_count }} have problems.
+    </p>
+
+    @if (result.ignored_columns.length > 0) {
+      <p>Columns not used: {{ result.ignored_columns.join(', ') }}</p>
+    }
+
+    @if (result.bad_rows.length > 0) {
+      <h4>Rows with problems</h4>
+      <div class="table-box" tabindex="0" role="region" aria-label="Rows with problems">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Row</th>
+              <th scope="col">What to fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (bad of result.bad_rows; track bad.row) {
+              <tr>
+                <th scope="row">{{ bad.row }}</th>
+                <td>{{ bad.problems.join('. ') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (result.good_rows.length > 0) {
+      <h4>Rows ready to save</h4>
+      <div class="table-box" tabindex="0" role="region" aria-label="Rows ready to save">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Row</th>
+              <th scope="col">Name</th>
+              <th scope="col">Phone</th>
+              <th scope="col">Email</th>
+              <th scope="col">Plan</th>
+              <th scope="col">Joined</th>
+              <th scope="col">Plan ends</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (good of result.good_rows; track good.row) {
+              <tr>
+                <th scope="row">{{ good.row }}</th>
+                <td>{{ good.full_name }}</td>
+                <td>{{ good.phone ?? '–' }}</td>
+                <td>{{ good.email ?? '–' }}</td>
+                <td>{{ good.plan ?? '–' }}</td>
+                <td>{{ good.join_date | date: 'd MMM yyyy' }}</td>
+                <td>{{ good.expiry_date | date: 'd MMM yyyy' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</mat-card>

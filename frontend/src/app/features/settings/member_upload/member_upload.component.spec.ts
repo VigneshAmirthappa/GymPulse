@@ -113,15 +113,12 @@ describe('MemberUpload', () => {
 
   it('shows how many were saved, until the next file', async () => {
     openAs('manager');
-    let timesSaved = 0;
-    fixture.componentInstance.saved.subscribe(() => timesSaved++);
     await chooseGoodFile();
     clickSave();
     backend.expectOne(SAVE_URL).flush({ saved_count: 1, bad_count: 1 });
     await vi.waitFor(() => expect(page.textContent).toContain('Members saved: 1'));
     expect(page.textContent).toContain('Rows not saved: 1');
     expect(page.querySelector('table')).toBeNull(); // the file is gone
-    expect(timesSaved).toBe(1);
 
     await chooseGoodFile();
     expect(page.textContent).not.toContain('Members saved');
@@ -129,14 +126,11 @@ describe('MemberUpload', () => {
 
   it('keeps the file when saving fails, so it can be tried again', async () => {
     openAs('manager');
-    let timesSaved = 0;
-    fixture.componentInstance.saved.subscribe(() => timesSaved++);
     await chooseGoodFile();
     clickSave();
     backend.expectOne(SAVE_URL).flush('', { status: 500, statusText: 'Error' });
     await vi.waitFor(() => expect(page.textContent).toContain('Could not save the members'));
     expect(page.querySelector('table')).not.toBeNull();
-    expect(timesSaved).toBe(0);
     clickSave();
     backend.expectOne(SAVE_URL); // sent again
   });

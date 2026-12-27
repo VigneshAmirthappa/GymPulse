@@ -17,10 +17,6 @@ export const API_ENDPOINTS = {
   targetPlan: `${API_BASE}/targets/plan`, // the target planner
   members: `${API_BASE}/members`, // also the Members page
 
-  // Members page
-  checkMembersFile: `${API_BASE}/members/import/preview`, // checks a file, saves nothing
-  saveMembersFile: `${API_BASE}/members/import`, // saves the good rows of a file
-
   // AI Assistant page
   chatStream: `${API_BASE}/chat/stream`, // sends one message, returns each step and the answer
 
@@ -38,5 +34,7 @@ export const API_ENDPOINTS = {
   plan: (planId: number) => `${API_BASE}/plans/${planId}`, // to change one, or switch it off or on
   ptPackages: `${API_BASE}/pt-packages`, // the PT (personal training) packages
   ptPackage: (packageId: number) => `${API_BASE}/pt-packages/${packageId}`, // to change one, or switch it off or on
+  checkMembersFile: `${API_BASE}/members/import/preview`, // checks a file, saves nothing
+  saveMembersFile: `${API_BASE}/members/import`, // saves the good rows of a file
   uploadRules: `${API_BASE}/rules/upload`, // the gym rules PDF; replaces the old rules
 };

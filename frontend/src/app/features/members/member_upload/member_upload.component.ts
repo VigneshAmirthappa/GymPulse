@@ -1,15 +1,18 @@
 import { DatePipe } from '@angular/common';
-import { HttpErrorResponse, httpResource } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { firstValueFrom } from 'rxjs';
 import { BranchPicker } from '../../../shared/components/branch_picker/branch_picker.component';
 import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
+import { errorMessage } from '../../../shared/helpers/error_message.helper';
 import { UploadPreview } from '../../../shared/interfaces/upload_preview.interface';
+import { UploadSaved } from '../../../shared/interfaces/upload_saved.interface';
 import { Auth } from '../../../shared/services/auth.service';
 
-// Checks a file of new members and shows the good and bad rows; saves nothing
+// Checks a file of new members, shows the good and bad rows, then saves the good ones
 @Component({
   imports: [BranchPicker, DatePipe, MatButtonModule, MatCardModule, MatProgressBarModule],
   selector: 'app-member-upload',
@@ -17,6 +20,7 @@ import { Auth } from '../../../shared/services/auth.service';
   templateUrl: './member_upload.component.html',
 })
 export class MemberUpload {
+  private http = inject(HttpClient);
   private user = inject(Auth).user();
   isAdmin = this.user?.role === 'admin';
 
@@ -26,30 +30,61 @@ export class MemberUpload {
   // The chosen file; null until one is chosen
   file = signal<File | null>(null);
 
-  // Sends the file to be checked; runs again when the file or branch changes
-  preview = httpResource<UploadPreview>(() => {
+  saved = output<void>(); // tells the page to load the members again
+  saving = signal(false); // true while the backend is saving
+
+  // What we send, for checking and for saving; null until all is chosen
+  private body = computed(() => {
     const file = this.file();
     const branchId = this.branchId();
-    if (!file || branchId === null) return undefined; // not ready: send nothing
+    if (!file || branchId === null) return null;
 
     const body = new FormData(); // the way to send a file
     body.append('file', file);
     body.append('branch_id', String(branchId));
+    return body;
+  });
+
+  // Sends the file to be checked; runs again when the file or branch changes
+  preview = httpResource<UploadPreview>(() => {
+    const body = this.body();
+    if (!body) return undefined; // not ready: send nothing
     return { url: API_ENDPOINTS.checkMembersFile, method: 'POST', body };
   });
 
   // The backend says what is wrong with the file, such as a wrong file type
-  errorMessage = computed(() => {
+  checkError = computed(() => {
     const error = this.preview.error();
-    if (!error) return '';
-    const reason = error instanceof HttpErrorResponse ? error.error?.detail : null;
-    return typeof reason === 'string' ? reason : 'Could not check the file.';
+    return error ? errorMessage(error, 'Could not check the file.') : '';
   });
+
+  // Shown after saving; cleared when another file or branch is chosen
+  savedMessage = linkedSignal({ source: this.body, computation: () => '' });
+  saveError = linkedSignal({ source: this.body, computation: () => '' });
 
   chooseFile(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (file) this.file.set(file);
     input.value = ''; // so the same file can be chosen again after fixing it
+  }
+
+  // Saves the good rows; the backend checks the file again first
+  async save() {
+    this.saving.set(true);
+    this.saveError.set('');
+    try {
+      const request = this.http.post<UploadSaved>(API_ENDPOINTS.saveMembersFile, this.body());
+      const result = await firstValueFrom(request);
+      this.file.set(null); // done with this file
+      this.savedMessage.set(
+        `Members saved: ${result.saved_count}. Rows not saved: ${result.bad_count}.`,
+      );
+      this.saved.emit();
+    } catch (error) {
+      this.saveError.set(errorMessage(error, 'Could not save the members. Please try again.'));
+    } finally {
+      this.saving.set(false);
+    }
   }
 }

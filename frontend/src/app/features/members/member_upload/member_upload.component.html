@@ -17,7 +17,7 @@
       hidden
       (change)="chooseFile($event)"
     />
-    <button matButton="outlined" [disabled]="branchId() === null" (click)="fileBox.click()">
+    <button matButton="outlined" [disabled]="branchId() === null || saving()" (click)="fileBox.click()">
       Choose a file
     </button>
     @if (branchId() === null) {
@@ -31,8 +31,12 @@
     <mat-progress-bar mode="indeterminate" aria-label="Checking the file" />
   }
 
-  @if (errorMessage()) {
-    <p class="error" role="alert">{{ errorMessage() }}</p>
+  @if (savedMessage()) {
+    <p role="status">{{ savedMessage() }}</p>
+  }
+
+  @if (checkError()) {
+    <p class="error" role="alert">{{ checkError() }}</p>
     <button matButton="outlined" (click)="preview.reload()">Try again</button>
   }
 
@@ -42,6 +46,15 @@
       {{ result.good_count }} of {{ result.total_rows }} rows are ready to save.
       {{ result.bad_count }} have problems.
     </p>
+
+    @if (result.good_count > 0) {
+      <button matButton="filled" [disabled]="saving()" (click)="save()">
+        {{ saving() ? 'Saving...' : 'Save the ready rows' }}
+      </button>
+    }
+    @if (saveError()) {
+      <p class="error" role="alert">{{ saveError() }}</p>
+    }
 
     @if (result.ignored_columns.length > 0) {
       <p>Columns not used: {{ result.ignored_columns.join(', ') }}</p>

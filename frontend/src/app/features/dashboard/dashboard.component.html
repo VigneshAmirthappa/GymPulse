@@ -1,15 +1,13 @@
 <div class="heading">
   <h2>{{ branch().name }}</h2>
-  <app-branch-picker #picker (picked)="branch.set($event)" />
+  <app-branch-picker (picked)="branch.set($event)" />
 </div>
 
 <app-key-numbers [branchId]="branch().id" />
 <app-revenue-forecast [branchId]="branch().id" />
 <app-target-planner [branchId]="branch().id" />
 
-<!-- Branch names come from the picker, so they load only once -->
-@let branches = picker.branches.hasValue() ? picker.branches.value() : [];
 <div class="tables">
-  <app-member-table kind="expiring" [branchId]="branch().id" [branches]="branches" />
-  <app-member-table kind="high_risk" [branchId]="branch().id" [branches]="branches" />
+  <app-member-table kind="expiring" [branchId]="branch().id" />
+  <app-member-table kind="high_risk" [branchId]="branch().id" />
 </div>

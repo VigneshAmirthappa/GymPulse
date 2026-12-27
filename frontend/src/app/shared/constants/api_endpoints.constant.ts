@@ -14,5 +14,5 @@ export const API_ENDPOINTS = {
   revenueForecast: `${API_BASE}/forecast/revenue`, // the forecast chart
   targets: `${API_BASE}/targets`, // saving a goal
   targetPlan: `${API_BASE}/targets/plan`, // the target planner
-  members: `${API_BASE}/members`, // the 2 member tables
+  members: `${API_BASE}/members`, // also the Members page
 };

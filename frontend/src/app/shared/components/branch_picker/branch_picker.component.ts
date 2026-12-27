@@ -30,7 +30,7 @@ export class BranchPicker {
     return this.branches.value().find((branch) => branch.id === this.branchId())?.name ?? '';
   });
 
-  // Sends the selected branch to the parent
+  // Sends the selected branch to the parent with effect()
   picked = output<PickedBranch>();
 
   constructor() {

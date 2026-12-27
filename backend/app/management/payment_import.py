@@ -81,7 +81,7 @@ class ImportResult(BaseModel):
 # --- Check one cell: give back the value, or raise ValueError with what is wrong ------
 
 
-def find_member(phone: str, email: str, members: dict[str, Member]) -> Member:
+def find_member(phone: str, email: str, members: dict[str, Member], branch_name: str) -> Member:
     if "@" in phone:  # an email in a "Phone or email" column
         phone, email = "", email or phone
     if not phone and not email:
@@ -92,7 +92,10 @@ def find_member(phone: str, email: str, members: dict[str, Member]) -> Member:
     found = [members[contact] for contact in (to_phone(phone), email.lower()) if contact in members]
     if not found:
         contacts = " or ".join(contact for contact in (phone, email) if contact)
-        raise ValueError(f"No member of this branch has {contacts}. Upload the members first")
+        raise ValueError(
+            f"No member of {branch_name} has {contacts}. "
+            "Check that you picked the right branch, or add this member first"
+        )
     if found[0] is not found[-1]:
         raise ValueError("The phone and the email belong to two different members")
     return found[0]
@@ -139,6 +142,7 @@ def find_item(type_name: str, name: str, items: dict) -> Plan | PTPackage:
 def check_rows(rows: list, positions: dict, branch_id: int, session: Session, today: date):
     """Returns the good payments and the bad rows."""
     # Read everything we compare with once, instead of once per row
+    branch_name = session.get(Branch, branch_id).name
     members = {}  # phone or email -> member
     for member in session.scalars(select(Member).where(Member.branch_id == branch_id)):
         members.update({contact.lower(): member for contact in (member.phone, member.email) if contact})
@@ -162,7 +166,7 @@ def check_rows(rows: list, positions: dict, branch_id: int, session: Session, to
             except ValueError as problem:
                 problems.append(str(problem))
 
-        member = check(find_member, text(cells.get("phone")), text(cells.get("email")), members)
+        member = check(find_member, text(cells.get("phone")), text(cells.get("email")), members, branch_name)
         paid_on = check(read_date, cells.get("payment_date"), today)
         amount = check(read_amount, cells.get("amount"))
         item = check(find_item, text(cells.get("type")), text(cells.get("plan")), items)

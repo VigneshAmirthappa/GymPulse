@@ -24,6 +24,16 @@
             }
           </div>
         }
+        @if (message.steps?.length) {
+          <details class="steps-sub-container">
+            <summary class="steps-title">What the assistant did</summary>
+            <ol class="steps-list">
+              @for (step of message.steps; track $index) {
+                <li class="step">{{ step }}</li>
+              }
+            </ol>
+          </details>
+        }
       } @empty {
         <p class="hint">Ask about the gym rules, your members or your numbers.</p>
       }

@@ -63,6 +63,27 @@
         }
       }
 
+      // What the assistant did, closed until clicked
+      .steps-sub-container {
+        align-self: flex-start;
+        max-width: 75%;
+        padding-left: 14px;
+        color: var(--mat-sys-on-surface-variant);
+
+        .steps-title {
+          cursor: pointer;
+        }
+
+        .steps-list {
+          margin: 4px 0 0;
+          padding-left: 24px;
+
+          .step {
+            margin-bottom: 4px;
+          }
+        }
+      }
+
       .hint {
         margin: 0;
         color: var(--mat-sys-on-surface-variant);

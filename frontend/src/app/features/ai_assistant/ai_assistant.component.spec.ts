@@ -11,7 +11,13 @@ describe('AiAssistant', () => {
   let sendButton: HTMLButtonElement;
   let backend: HttpTestingController; // pretend backend, so no AI is called
 
-  const reply = { path: 'rules', answer: 'Yes, for 30 days.', sources: [], campaign_id: null };
+  const reply = {
+    path: 'rules',
+    answer: 'Yes, for 30 days.',
+    sources: [],
+    campaign_id: null,
+    steps: ['Checked your message', 'Searched the gym rules'],
+  };
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClientTesting()] });
@@ -87,6 +93,18 @@ describe('AiAssistant', () => {
     backend.expectOne(CHAT_URL).flush({ ...reply, path: 'data', answer: '120 members.' });
     await vi.waitFor(() => expect(shownMessages().length).toBe(2));
     expect(page.querySelector('.sources-sub-container')).toBeNull();
+  });
+
+  it('lists what the assistant did, closed until clicked', async () => {
+    ask('Can I freeze my plan?');
+    expect(page.querySelector('.steps-sub-container')).toBeNull(); // no steps under the question
+    backend.expectOne(CHAT_URL).flush(reply);
+    await vi.waitFor(() => expect(page.querySelector('.steps-sub-container')).not.toBeNull());
+
+    const list = page.querySelector<HTMLDetailsElement>('.steps-sub-container')!;
+    expect(list.open).toBe(false);
+    const steps = Array.from(list.querySelectorAll('.step')).map((step) => step.textContent);
+    expect(steps).toEqual(reply.steps);
   });
 
   it('puts the question back in the box when it fails', async () => {

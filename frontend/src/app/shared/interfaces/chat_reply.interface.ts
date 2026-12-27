@@ -4,6 +4,7 @@ export interface ChatReply {
   answer: string;
   sources: RuleSource[]; // the gym rules behind the answer; often empty
   campaign_id: number | null; // set when the assistant wrote messages to approve
+  steps: string[]; // what the assistant did, in order
 }
 
 // One gym rule, word for word from the rules PDF

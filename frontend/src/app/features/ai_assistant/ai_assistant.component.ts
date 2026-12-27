@@ -54,7 +54,12 @@ export class AiAssistant {
     try {
       const request = this.http.post<ChatReply>(API_ENDPOINTS.chat, { message: text });
       const reply = await firstValueFrom(request);
-      this.addMessage({ from: 'assistant', text: reply.answer, sources: reply.sources });
+      this.addMessage({
+        from: 'assistant',
+        text: reply.answer,
+        sources: reply.sources,
+        steps: reply.steps,
+      });
     } catch (error) {
       this.error.set(errorMessage(error, 'Could not get an answer. Please try again.'));
       this.messages.update((messages) => messages.slice(0, -1)); // take the question back
@@ -64,7 +69,7 @@ export class AiAssistant {
     }
   }
 
-  // A new list each time, so the screen updates
+  // A new message list each time added on top of old messages
   private addMessage(message: ChatMessage) {
     this.messages.update((messages) => [...messages, message]);
   }

@@ -5,9 +5,9 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
-import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
-import { errorMessage } from '../../../shared/helpers/http.helper';
-import { Branch, NewBranch } from '../../../shared/interfaces/branch.interface';
+import { API_ENDPOINTS } from '../../../../shared/constants/api_endpoints.constant';
+import { errorMessage } from '../../../../shared/helpers/http.helper';
+import { Branch, NewBranch } from '../../../../shared/interfaces/branch.interface';
 
 // Admin adds a branch, or changes one
 @Component({

@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
-import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -29,7 +29,6 @@ export class MemberUpload {
   // The chosen file; null until one is chosen
   file = signal<File | null>(null);
 
-  saved = output<void>(); // tells the page to load the members again
   saving = signal(false); // true while the backend is saving
 
   // What we send, for checking and for saving; null until all is chosen
@@ -80,7 +79,6 @@ export class MemberUpload {
       this.savedMessage.set(
         `Members saved: ${result.saved_count}. Rows not saved: ${result.bad_count}.`,
       );
-      this.saved.emit();
     } catch (error) {
       this.saveError.set(errorMessage(error, 'Could not save the members. Please try again.'));
     } finally {

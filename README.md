@@ -106,7 +106,7 @@ To see who is behind the `expiring_in_7_days` number, use `GET /members?expiring
 
 ## Import members
 
-Upload an Excel (`.xlsx`), PDF or Word (`.docx`) file with one members table. It works in 2 steps:
+On the screens: the admin's **Settings** page. Upload an Excel (`.xlsx`), PDF or Word (`.docx`) file with one members table. It works in 2 steps:
 
 1. `POST /members/import/preview` checks every row and shows the good rows and the bad rows with what is wrong. **Nothing is saved.**
 2. `POST /members/import` with the same file checks it again and saves **only the good rows**.

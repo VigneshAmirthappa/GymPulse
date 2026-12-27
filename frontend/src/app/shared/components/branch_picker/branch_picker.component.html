@@ -4,8 +4,13 @@
 } @else if (auth.user()?.role === 'admin') {
   <mat-form-field subscriptSizing="dynamic">
     <mat-label>Branch</mat-label>
-    <!-- Lets null ("All branches") be selected -->
-    <mat-select [(value)]="branchId" canSelectNullableOptions>
+    <!-- canSelectNullableOptions lets null ("All branches") be selected -->
+    <!-- Opening the list loads it again, so a branch just added in Settings is there -->
+    <mat-select
+      [(value)]="branchId"
+      canSelectNullableOptions
+      (openedChange)="$event && branches.reload()"
+    >
       <mat-option [value]="null">All branches</mat-option>
       @if (branches.hasValue()) {
         @for (branch of branches.value(); track branch.id) {

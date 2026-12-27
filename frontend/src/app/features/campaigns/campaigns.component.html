@@ -40,32 +40,63 @@
             <h4 class="member-name">{{ draft.member_name }}</h4>
             <span class="status" [class]="draft.status">{{ statuses[draft.status] }}</span>
           </div>
-          <p class="message">{{ draft.message }}</p>
-
-          <!-- A sent campaign cannot be changed -->
-          @if (campaign.status !== 'sent') {
-            <div class="actions-sub-container">
-              @if (draft.status !== 'approved') {
+          @if (edited().draftId === draft.id) {
+            <form class="edit-sub-container" [formRoot]="editForm">
+              <mat-form-field class="message-box">
+                <mat-label>Message to {{ draft.member_name }}</mat-label>
+                <textarea matInput rows="5" [formField]="editForm.message"></textarea>
+                <mat-hint>After saving, it has to be approved again.</mat-hint>
+                <mat-hint align="end">{{ edited().message.length }} / 1000</mat-hint>
+              </mat-form-field>
+              <div class="actions-sub-container">
                 <button
                   matButton="filled"
-                  [attr.aria-label]="'Approve the message to ' + draft.member_name"
-                  [disabled]="saving()"
-                  (click)="decide(campaign, draft, 'approved')"
+                  type="submit"
+                  [disabled]="saving() || !edited().message.trim()"
                 >
-                  Approve
+                  Save
                 </button>
-              }
-              @if (draft.status !== 'rejected') {
+                <button matButton type="button" [disabled]="saving()" (click)="closeEdit()">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          } @else {
+            <p class="message">{{ draft.message }}</p>
+
+            <!-- A sent campaign cannot be changed -->
+            @if (campaign.status !== 'sent') {
+              <div class="actions-sub-container">
+                @if (draft.status !== 'approved') {
+                  <button
+                    matButton="filled"
+                    [attr.aria-label]="'Approve the message to ' + draft.member_name"
+                    [disabled]="saving()"
+                    (click)="decide(campaign, draft, 'approved')"
+                  >
+                    Approve
+                  </button>
+                }
+                @if (draft.status !== 'rejected') {
+                  <button
+                    matButton="outlined"
+                    [attr.aria-label]="'Reject the message to ' + draft.member_name"
+                    [disabled]="saving()"
+                    (click)="decide(campaign, draft, 'rejected')"
+                  >
+                    Reject
+                  </button>
+                }
                 <button
-                  matButton="outlined"
-                  [attr.aria-label]="'Reject the message to ' + draft.member_name"
+                  matButton
+                  [attr.aria-label]="'Edit the message to ' + draft.member_name"
                   [disabled]="saving()"
-                  (click)="decide(campaign, draft, 'rejected')"
+                  (click)="edit(campaign, draft)"
                 >
-                  Reject
+                  Edit
                 </button>
-              }
-            </div>
+              </div>
+            }
           }
           @if (failed().draftId === draft.id) {
             <p class="error" role="alert">{{ failed().reason }}</p>

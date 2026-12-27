@@ -140,6 +140,79 @@ describe('Campaigns', () => {
     expect(texts('.status')).toEqual(['To check', 'To check', 'Rejected']); // nothing changed
   });
 
+  // The text box of the message being edited
+  function textBox() {
+    return page.querySelector('textarea');
+  }
+
+  // The Save or Cancel button under the text box
+  function editButton(name: string) {
+    const buttons = page.querySelectorAll<HTMLButtonElement>('.edit-sub-container button');
+    return Array.from(buttons).find((each) => each.textContent!.trim() === name)!;
+  }
+
+  function type(text: string) {
+    textBox()!.value = text;
+    textBox()!.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+
+  it('saves a changed text, which has to be approved again', async () => {
+    const [asha, ravi] = campaign.drafts;
+    const approved = { ...asha, status: 'approved' as const, approved_by: 1 };
+    await open({ ...campaign, status: 'approved', drafts: [approved, ravi] });
+    button('Edit', 'Asha')!.click();
+    fixture.detectChanges();
+    expect(textBox()!.value).toBe('Hi Asha');
+    expect(button('Approve', 'Asha')).toBeNull(); // save or cancel first
+
+    type('   ');
+    expect(editButton('Save').disabled).toBe(true); // an empty message is not allowed
+    type(' Hello Asha ');
+    editButton('Save').click();
+    await vi.waitFor(() => {
+      const saved = backend.expectOne('/api/campaigns/2/drafts/5');
+      expect(saved.request.body).toEqual({ message: 'Hello Asha' });
+      saved.flush({ ...campaign, drafts: [{ ...asha, message: 'Hello Asha' }, ravi] });
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(textBox()).toBeNull();
+    });
+    expect(texts('.message')).toEqual(['Hello Asha', 'Hi Ravi']);
+    expect(texts('.status')).toEqual(['To check', 'To check', 'Rejected']);
+  });
+
+  it('keeps the text in the box when it could not be saved', async () => {
+    await open(campaign);
+    button('Edit', 'Asha')!.click();
+    fixture.detectChanges();
+    type('Hello Asha');
+    editButton('Save').click();
+    await vi.waitFor(() =>
+      backend
+        .expectOne('/api/campaigns/2/drafts/5')
+        .flush('', { status: 500, statusText: 'Error' }),
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(texts('.draft-sub-container [role=alert]')).toHaveLength(1);
+    });
+    expect(textBox()!.value).toBe('Hello Asha');
+  });
+
+  it('cancel closes the box and changes nothing', async () => {
+    await open(campaign);
+    button('Edit', 'Asha')!.click();
+    fixture.detectChanges();
+    type('Hello Asha');
+    editButton('Cancel').click();
+    fixture.detectChanges();
+    expect(textBox()).toBeNull();
+    expect(texts('.message')).toEqual(['Hi Asha', 'Hi Ravi']);
+    backend.verify(); // no request
+  });
+
   it('has no buttons when the campaign was sent', async () => {
     await open({ ...campaign, status: 'sent' });
     expect(page.querySelector('.draft-sub-container button')).toBeNull();

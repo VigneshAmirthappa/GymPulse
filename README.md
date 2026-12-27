@@ -409,7 +409,15 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest -v
 ```
 
-GitHub Actions runs the same tests on every push. The badge at the top shows the latest result.
+The tests of the screens need Node.js 24:
+
+```bash
+cd frontend
+npm ci
+npm test -- --watch=false
+```
+
+GitHub Actions runs both on every push. The badge at the top shows the latest result.
 
 ## Project layout
 

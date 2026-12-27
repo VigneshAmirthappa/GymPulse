@@ -7,7 +7,8 @@ on:
   pull_request:
 
 jobs:
-  test:
+  # The API (Python)
+  backend:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -30,3 +31,26 @@ jobs:
 
       - name: Run tests
         run: pytest -v
+
+  # The screens (Angular)
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"  # the same version as in frontend/Dockerfile
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Run tests
+        run: npm test -- --watch=false

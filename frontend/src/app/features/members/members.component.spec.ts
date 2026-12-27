@@ -1,14 +1,17 @@
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideGlobalGridOptions } from 'ag-grid-community';
 import { Auth } from '../../shared/services/auth.service';
 import { Members } from './members.component';
+
+// Tests have no screen width, so ask AG Grid to draw every column
+provideGlobalGridOptions({ suppressColumnVirtualisation: true });
 
 describe('Members', () => {
   let fixture: ComponentFixture<Members>;
   let page: HTMLElement;
   let backend: HttpTestingController; // pretend backend
 
-  const branches = [{ id: 2, name: 'Velachery', city: 'Chennai' }];
   const asha = {
     id: 7,
     branch_id: 2,
@@ -28,65 +31,137 @@ describe('Members', () => {
     page = fixture.nativeElement;
     backend = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); // show the page
-    backend.expectOne('/api/branches').flush(branches);
   }
 
-  function cells(row: string) {
-    return Array.from(page.querySelectorAll(`${row} > *`), (cell) => cell.textContent!.trim());
+  // AG Grid draws the table with divs, so find its parts by class
+  function headings() {
+    const found = page.querySelectorAll('.ag-header-cell-text');
+    return Array.from(found, (heading) => heading.textContent!.trim());
   }
 
-  // The open list is outside the component, so search the whole document
-  function pick(filter: number, name: string) {
-    page.querySelectorAll<HTMLElement>('.mat-mdc-select-trigger')[filter].click();
-    fixture.detectChanges();
-    const choices = Array.from(document.querySelectorAll<HTMLElement>('mat-option'));
-    choices.find((choice) => choice.textContent!.trim() === name)!.click();
-    fixture.detectChanges();
+  function rows() {
+    const found = Array.from(page.querySelectorAll('.ag-row'));
+    // The order on the screen is in row-index, not in the page source
+    found.sort((a, b) => Number(a.getAttribute('row-index')) - Number(b.getAttribute('row-index')));
+    return found.map((row) =>
+      Array.from(row.querySelectorAll('.ag-cell'), (cell) => cell.textContent!.trim()),
+    );
+  }
+
+  // The dropdown under the Risk heading
+  function riskFilter() {
+    return page.querySelector<HTMLSelectElement>('select[aria-label="Filter by risk"]')!;
+  }
+
+  function riskChoices() {
+    return Array.from(riskFilter().options, (choice) => choice.text.trim());
+  }
+
+  function pickRisk(value: string) {
+    riskFilter().value = value;
+    riskFilter().dispatchEvent(new Event('change'));
   }
 
   it('shows the admin every branch, with branch names', async () => {
     openAs('admin');
-    backend.expectOne('/api/members?limit=50').flush([asha, ravi]);
+    backend.expectOne('/api/members?limit=500&offset=0').flush([asha, ravi]);
     await fixture.whenStable();
-    expect(cells('thead tr')).toEqual(['Name', 'Branch', 'Risk', 'Plan ends']);
-    expect(cells('tbody tr:first-child')).toEqual(['Asha', 'Velachery', 'High', '30 Dec 2026']);
-    expect(cells('tbody tr:last-child')).toEqual(['Ravi', 'Velachery', '–', '30 Dec 2026']);
+    expect(headings()).toEqual(['Name', 'Branch', 'Risk', 'Plan ends']);
+    expect(rows()).toEqual([
+      ['Asha', 'Velachery', 'High', '30 Dec 2026'],
+      ['Ravi', 'Velachery', '–', '30 Dec 2026'],
+    ]);
   });
 
-  it('asks again when a branch or a risk is picked', async () => {
+  it('has every filter icon beside its heading, and a hint in the name box', async () => {
     openAs('admin');
-    backend.expectOne('/api/members?limit=50').flush([asha]);
+    backend.expectOne('/api/members?limit=500&offset=0').flush([asha]);
     await fixture.whenStable();
-
-    pick(0, 'Velachery');
-    backend.expectOne('/api/members?limit=50&branch_id=2').flush([asha]);
-    await fixture.whenStable();
-    expect(cells('thead tr')).toEqual(['Name', 'Risk', 'Plan ends']);
-
-    pick(1, 'Low');
-    backend.expectOne('/api/members?limit=50&branch_id=2&risk=low').flush([]);
-    await fixture.whenStable();
-    expect(page.textContent).toContain('No members match these filters');
+    expect(page.querySelectorAll('.ag-header-cell-filter-button').length).toBe(4);
+    expect(page.querySelectorAll('.ag-floating-filter-button:not(.ag-hidden)').length).toBe(0);
+    expect(page.querySelector('input[placeholder="Search name"]')).not.toBeNull();
   });
 
-  it('shows a manager only their own branch, and only the risk filter', async () => {
+  it('loads every page of members', async () => {
     openAs('manager');
-    backend.expectOne('/api/members?limit=50&branch_id=2').flush([asha]);
+    const fullPage = Array.from({ length: 500 }, (_, id) => ({ ...asha, id }));
+    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush(fullPage);
+    await vi.waitFor(() =>
+      backend
+        .expectOne('/api/members?branch_id=2&limit=500&offset=500')
+        .flush([{ ...ravi, id: 500 }]),
+    );
     await fixture.whenStable();
-    expect(page.querySelectorAll('mat-select').length).toBe(1);
-    expect(cells('tbody tr')).toEqual(['Asha', 'High', '30 Dec 2026']);
+    // Ravi is on the second page, and his risk is in the list too
+    expect(riskChoices()).toEqual(['Any risk', 'High', 'Not scored']);
+  });
+
+  it('filters by risk with a dropdown of the risks in the table', async () => {
+    openAs('manager');
+    const low = { ...asha, id: 9, full_name: 'Latha', churn_risk: 'low' };
+    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([low, asha, ravi]);
+    await fixture.whenStable();
+    expect(riskChoices()).toEqual(['Any risk', 'High', 'Low', 'Not scored']);
+
+    const names = () => rows().map((row) => row[0]);
+    pickRisk('high');
+    await vi.waitFor(() => expect(names()).toEqual(['Asha']));
+    pickRisk('none');
+    await vi.waitFor(() => expect(names()).toEqual(['Ravi']));
+    pickRisk('');
+    await vi.waitFor(() => expect(names()).toEqual(['Latha', 'Asha', 'Ravi']));
+  });
+
+  it('filters by branch with a dropdown of the branches in the table', async () => {
+    openAs('admin');
+    const tara = { ...asha, id: 9, branch_id: 1, branch_name: 'Tambaram', full_name: 'Tara' };
+    backend.expectOne('/api/members?limit=500&offset=0').flush([asha, tara]);
+    await fixture.whenStable();
+
+    const filter = page.querySelector<HTMLSelectElement>('select[aria-label="Filter by branch"]')!;
+    const choices = Array.from(filter.options, (choice) => choice.text.trim());
+    expect(choices).toEqual(['Any branch', 'Tambaram', 'Velachery']);
+
+    filter.value = 'Tambaram';
+    filter.dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(rows().map((row) => row[0])).toEqual(['Tara']));
+  });
+
+  it('sorts by how high the risk is, not by the alphabet', async () => {
+    openAs('manager');
+    const low = { ...asha, id: 9, full_name: 'Latha', churn_risk: 'low' };
+    const medium = { ...asha, id: 10, full_name: 'Mani', churn_risk: 'medium' };
+    backend
+      .expectOne('/api/members?branch_id=2&limit=500&offset=0')
+      .flush([medium, asha, ravi, low]);
+    await fixture.whenStable();
+
+    page.querySelectorAll<HTMLElement>('.ag-header-cell-label')[1].click(); // Risk
+    await vi.waitFor(() =>
+      expect(rows().map((row) => row[0])).toEqual(['Ravi', 'Latha', 'Mani', 'Asha']),
+    );
+  });
+
+  it('shows a manager only their own branch, without the Branch column', async () => {
+    openAs('manager');
+    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([asha]);
+    await fixture.whenStable();
+    expect(headings()).toEqual(['Name', 'Risk', 'Plan ends']);
+    expect(rows()).toEqual([['Asha', 'High', '30 Dec 2026']]);
     backend.verify(); // nothing was asked for twice
   });
 
   it('shows an error, and can try again', async () => {
     openAs('admin');
-    backend.expectOne('/api/members?limit=50').flush('', { status: 500, statusText: 'Error' });
+    backend
+      .expectOne('/api/members?limit=500&offset=0')
+      .flush('', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect(page.textContent).toContain('Could not load the members');
 
     page.querySelector('button')!.click();
     fixture.detectChanges();
-    backend.expectOne('/api/members?limit=50').flush([asha]);
+    backend.expectOne('/api/members?limit=500&offset=0').flush([asha]);
     await fixture.whenStable();
     expect(page.textContent).toContain('Asha');
   });

@@ -7,11 +7,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { lastValueFrom, tap } from 'rxjs';
 import { API_ENDPOINTS } from '../../shared/constants/api_endpoints.constant';
-import { readChatLines } from '../../shared/helpers/chat_lines.helper';
-import { errorMessage } from '../../shared/helpers/error_message.helper';
-import { ChatLine } from '../../shared/interfaces/chat_line.interface';
-import { ChatMessage } from '../../shared/interfaces/chat_message.interface';
-import { ChatReply } from '../../shared/interfaces/chat_reply.interface';
+import { errorMessage, readChatLines } from '../../shared/helpers/http.helper';
+import { ChatLine, ChatMessage, ChatReply } from '../../shared/interfaces/chat.interface';
 
 // Chat with the AI assistant
 @Component({

@@ -12,12 +12,9 @@ import { firstValueFrom } from 'rxjs';
 import { BranchPicker } from '../../shared/components/branch_picker/branch_picker.component';
 import { API_ENDPOINTS } from '../../shared/constants/api_endpoints.constant';
 import { CAMPAIGN_STATUSES, CAMPAIGN_TYPES } from '../../shared/constants/campaign_names.constant';
-import { branchRequest } from '../../shared/helpers/branch_request.helper';
-import { errorMessage } from '../../shared/helpers/error_message.helper';
-import { Campaign } from '../../shared/interfaces/campaign.interface';
-import { CampaignDraft } from '../../shared/interfaces/campaign_draft.interface';
-import { DraftChange } from '../../shared/interfaces/draft_change.interface';
-import { PickedBranch } from '../../shared/interfaces/picked_branch.interface';
+import { branchRequest, errorMessage } from '../../shared/helpers/http.helper';
+import { Campaign, CampaignDraft, DraftChange } from '../../shared/interfaces/campaign.interface';
+import { PickedBranch } from '../../shared/interfaces/branch.interface';
 import { Auth } from '../../shared/services/auth.service';
 
 // The messages the AI wrote, for a person to check

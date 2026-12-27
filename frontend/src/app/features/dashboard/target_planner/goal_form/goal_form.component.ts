@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
 import { API_ENDPOINTS } from '../../../../shared/constants/api_endpoints.constant';
-import { NewGoal } from '../../../../shared/interfaces/new_goal.interface';
+import { NewGoal } from '../../../../shared/interfaces/dashboard.interface';
 
 // Admin sets the goal of one branch for next quarter
 @Component({

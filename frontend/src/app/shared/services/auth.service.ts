@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_ENDPOINTS } from '../constants/api_endpoints.constant';
-import { LoggedInUser } from '../interfaces/logged_in_user.interface';
+import { LoggedInUser } from '../interfaces/auth.interface';
 
 const STORAGE_KEY = 'gympulse-user';
 

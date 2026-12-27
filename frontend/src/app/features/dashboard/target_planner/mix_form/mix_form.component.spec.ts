@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Mix } from '../../../../shared/interfaces/mix.interface';
+import { Mix } from '../../../../shared/interfaces/dashboard.interface';
 import { MixForm } from './mix_form.component';
 
 describe('MixForm', () => {

@@ -1,7 +1,7 @@
 import { Component, computed, signal } from '@angular/core';
 import { IFloatingFilterDisplayAngularComp } from 'ag-grid-angular';
 import { TextFilterModel } from 'ag-grid-community';
-import { ChoiceFilterParams } from '../../interfaces/choice_filter.interface';
+import { ChoiceFilterParams } from '../../interfaces/member.interface';
 
 // Dropdown under a heading; the free AG Grid has only text boxes
 @Component({

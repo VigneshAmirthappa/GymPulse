@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { LEVER_NAMES } from '../../../../shared/constants/lever_names.constant';
-import { Mix, MixDraft } from '../../../../shared/interfaces/mix.interface';
+import { Mix, MixDraft } from '../../../../shared/interfaces/dashboard.interface';
 
 // Picks how much of the gap each action should close
 @Component({

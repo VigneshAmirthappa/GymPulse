@@ -7,9 +7,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
 import { BranchPicker } from '../../../shared/components/branch_picker/branch_picker.component';
 import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
-import { errorMessage } from '../../../shared/helpers/error_message.helper';
-import { UploadPreview } from '../../../shared/interfaces/upload_preview.interface';
-import { UploadSaved } from '../../../shared/interfaces/upload_saved.interface';
+import { errorMessage } from '../../../shared/helpers/http.helper';
+import { UploadPreview, UploadSaved } from '../../../shared/interfaces/member.interface';
 import { Auth } from '../../../shared/services/auth.service';
 
 // Checks a file of new members, shows the good and bad rows, then saves the good ones

@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { BranchPicker } from '../../shared/components/branch_picker/branch_picker.component';
-import { PickedBranch } from '../../shared/interfaces/picked_branch.interface';
+import { PickedBranch } from '../../shared/interfaces/branch.interface';
 import { Auth } from '../../shared/services/auth.service';
 import { KeyNumbers } from './key_numbers/key_numbers.component';
 import { MemberTable } from './member_table/member_table.component';

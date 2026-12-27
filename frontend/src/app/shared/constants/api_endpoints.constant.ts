@@ -21,5 +21,5 @@ export const API_ENDPOINTS = {
   saveMembersFile: `${API_BASE}/members/import`, // saves the good rows of a file
 
   // AI Assistant page
-  chat: `${API_BASE}/chat`, // sends one message, returns the answer
+  chatStream: `${API_BASE}/chat/stream`, // sends one message, returns each step and the answer
 };

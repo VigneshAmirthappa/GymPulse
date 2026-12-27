@@ -6,16 +6,21 @@ GymPulse is an AI assistant for a multi-branch gym. It shows which members are a
 
 There are two kinds of user. The **admin** (gym owner) sets up branches, plans, member files and gym rules, and sees all branches. A **branch manager** sees only their own branch.
 
-> **Status:** early build. Milestone M0 (setup) is in progress: the API and database run in Docker, and `/health` checks the database.
+> **Status:** all the main features are built, and the whole app runs on your computer with Docker. Still to come: a demo walkthrough with screenshots. All names and numbers in the sample data are made up.
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
-| API and data | FastAPI, Pydantic, SQLAlchemy, PostgreSQL |
+| Screens | Angular, Angular Material, AG Grid, ECharts |
+| API and data | FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL |
+| Predictions | scikit-learn (who may leave), statsmodels (revenue forecast) |
+| Gym rules search | ChromaDB, OpenAI embeddings |
+| AI assistant | LangChain, LangGraph, MCP |
+| AI team that writes messages | Agno |
+| Safety and checking the AI | Guardrails AI, LangSmith |
 | Runs in | Docker Compose |
-| Tests | pytest, GitHub Actions |
-| Planned | Angular, scikit-learn, Prophet, LangChain, ChromaDB, LangGraph, Agno, MCP, LangSmith |
+| Tests | pytest, Vitest, GitHub Actions |
 
 ## Run it
 

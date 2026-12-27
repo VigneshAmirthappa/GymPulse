@@ -1,11 +1,11 @@
-mat-card {
+.card-container {
   padding: 16px;
-}
 
-.error {
-  color: var(--mat-sys-error);
-}
+  .error {
+    color: var(--mat-sys-error);
+  }
 
-button {
-  align-self: flex-start;
+  .action {
+    align-self: flex-start;
+  }
 }

@@ -153,7 +153,7 @@ describe('MemberUpload', () => {
     openAs('admin');
     backend.expectOne('/api/branches').flush([{ id: 5, name: 'Velachery' }]);
     await fixture.whenStable();
-    const button = page.querySelector<HTMLButtonElement>('.choices button')!;
+    const button = page.querySelector<HTMLButtonElement>('.choices-sub-container button')!;
     expect(page.textContent).toContain('Pick a branch first');
     expect(button.disabled).toBe(true);
 

@@ -68,8 +68,8 @@ describe('RevenueForecast', () => {
 
     expect(page.querySelector('mat-progress-bar')).toBeNull();
     expect(page.querySelector('.number')!.textContent).toBe('₹49,71,280');
-    expect(page.querySelector('.quarter')!.textContent).toContain('Jan 2027');
-    expect(page.querySelector('.quarter')!.textContent).toContain('Mar 2027');
+    expect(page.querySelector('.quarter-sub-container')!.textContent).toContain('Jan 2027');
+    expect(page.querySelector('.quarter-sub-container')!.textContent).toContain('Mar 2027');
 
     const firstRow = page.querySelector('tbody tr')!;
     const cells = Array.from(firstRow.children, (cell) => cell.textContent);

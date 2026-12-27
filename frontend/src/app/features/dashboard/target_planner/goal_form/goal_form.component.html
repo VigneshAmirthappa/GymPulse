@@ -1,8 +1,8 @@
-<form [formRoot]="goalForm">
-  <mat-form-field floatLabel="always">
+<form class="form-container" [formRoot]="goalForm">
+  <mat-form-field class="field-sub-container" floatLabel="always">
     <mat-label>New goal for next quarter</mat-label>
     <span matTextPrefix>₹&nbsp;</span>
-    <input matInput type="number" [formField]="goalForm.target_amount" />
+    <input class="number-box" matInput type="number" [formField]="goalForm.target_amount" />
     @for (error of goalForm.target_amount().errors(); track error.kind) {
       <mat-error>{{ error.message }}</mat-error>
     }

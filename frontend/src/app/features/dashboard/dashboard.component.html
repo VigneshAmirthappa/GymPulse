@@ -1,5 +1,5 @@
-<div class="heading">
-  <h2>{{ branch().name }}</h2>
+<div class="heading-container">
+  <h2 class="title">{{ branch().name }}</h2>
   <app-branch-picker (picked)="branch.set($event)" />
 </div>
 
@@ -7,7 +7,7 @@
 <app-revenue-forecast [branchId]="branch().id" />
 <app-target-planner [branchId]="branch().id" />
 
-<div class="tables">
+<div class="tables-container">
   <app-member-table kind="expiring" [branchId]="branch().id" />
   <app-member-table kind="high_risk" [branchId]="branch().id" />
 </div>

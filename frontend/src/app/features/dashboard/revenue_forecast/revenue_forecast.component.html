@@ -1,5 +1,5 @@
-<mat-card>
-  <h3>Revenue forecast</h3>
+<mat-card class="card-container">
+  <h3 class="card-title">Revenue forecast</h3>
 
   @if (forecast.isLoading()) {
     <mat-progress-bar mode="indeterminate" aria-label="Loading the revenue forecast" />
@@ -11,7 +11,7 @@
     } @else {
       <p class="error" role="alert">Could not load the revenue forecast.</p>
     }
-    <button matButton="outlined" (click)="forecast.reload()">Try again</button>
+    <button class="action" matButton="outlined" (click)="forecast.reload()">Try again</button>
   }
 
   @if (forecast.hasValue()) {
@@ -19,7 +19,7 @@
     @let reply = forecast.value();
     @let quarter = reply.next_quarter;
 
-    <p class="quarter">
+    <p class="quarter-sub-container">
       <span class="number">{{ quarter.guess | rupees }}</span>
       <span>
         most likely in total for {{ quarter.start | date: 'MMM yyyy' }} to
@@ -41,23 +41,23 @@
     </p>
 
     <details>
-      <summary>Show the numbers as a table</summary>
-      <table>
+      <summary class="details-title">Show the numbers as a table</summary>
+      <table class="table">
         <thead>
           <tr>
-            <th scope="col">Month</th>
-            <th scope="col">Low</th>
-            <th scope="col">Most likely</th>
-            <th scope="col">High</th>
+            <th class="cell row-name" scope="col">Month</th>
+            <th class="cell" scope="col">Low</th>
+            <th class="cell" scope="col">Most likely</th>
+            <th class="cell" scope="col">High</th>
           </tr>
         </thead>
         <tbody>
           @for (month of reply.months; track month.month) {
             <tr>
-              <th scope="row">{{ month.month | date: 'MMM yyyy' }}</th>
-              <td>{{ month.low | rupees }}</td>
-              <td>{{ month.guess | rupees }}</td>
-              <td>{{ month.high | rupees }}</td>
+              <th class="cell row-name" scope="row">{{ month.month | date: 'MMM yyyy' }}</th>
+              <td class="cell">{{ month.low | rupees }}</td>
+              <td class="cell">{{ month.guess | rupees }}</td>
+              <td class="cell">{{ month.high | rupees }}</td>
             </tr>
           }
         </tbody>

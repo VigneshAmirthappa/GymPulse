@@ -8,27 +8,27 @@
 }
 
 @if (numbers.hasValue()) {
-  <div class="cards">
-    <mat-card>
-      <mat-icon>group</mat-icon>
+  <div class="cards-container">
+    <mat-card class="card-sub-container">
+      <mat-icon class="icon">group</mat-icon>
       <span class="number">{{ numbers.value().active_members | number }}</span>
       <span>Active members</span>
     </mat-card>
 
-    <mat-card>
-      <mat-icon>payments</mat-icon>
+    <mat-card class="card-sub-container">
+      <mat-icon class="icon">payments</mat-icon>
       <span class="number">{{ numbers.value().revenue_this_month | rupees }}</span>
       <span>Revenue this month</span>
     </mat-card>
 
-    <mat-card>
-      <mat-icon>event_busy</mat-icon>
+    <mat-card class="card-sub-container">
+      <mat-icon class="icon">event_busy</mat-icon>
       <span class="number">{{ numbers.value().expiring_in_7_days | number }}</span>
       <span>Expiring in 7 days</span>
     </mat-card>
 
-    <mat-card>
-      <mat-icon>warning</mat-icon>
+    <mat-card class="card-sub-container">
+      <mat-icon class="icon">warning</mat-icon>
       <span class="number">{{ numbers.value().high_risk_members | number }}</span>
       <span>High risk of leaving</span>
     </mat-card>

@@ -1,53 +1,52 @@
-mat-card {
+.card-container {
   margin-bottom: 16px;
   padding: 16px;
-}
 
-h3 {
-  margin: 0;
-  font: var(--mat-sys-title-medium);
-}
+  .card-title {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
 
-h4 {
-  margin: 8px 0 0;
-  font: var(--mat-sys-title-small);
-}
+  .section-title {
+    margin: 8px 0 0;
+    font: var(--mat-sys-title-small);
+  }
 
-p {
-  margin: 8px 0;
-}
+  .text {
+    margin: 8px 0;
+  }
 
-// Branch list, button and file name in one line
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 8px;
-}
+  // Branch list, button and file name in one line
+  .choices-sub-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-bottom: 8px;
+  }
 
-// A long file scrolls inside its own box
-.table-box {
-  max-height: 300px;
-  overflow: auto;
-}
+  // A long file scrolls inside its own box
+  .table-sub-container {
+    max-height: 300px;
+    overflow: auto;
 
-table {
-  margin: 8px 0;
-  font-variant-numeric: tabular-nums; // digits line up under each other
-}
+    .table {
+      margin: 8px 0;
+      font-variant-numeric: tabular-nums; // digits line up under each other
 
-th,
-td {
-  padding: 4px 20px 4px 0;
-  text-align: left;
-}
+      .cell {
+        padding: 4px 20px 4px 0;
+        text-align: left;
+      }
+    }
+  }
 
-// Keeps the button as wide as its text
-button {
-  align-self: flex-start;
-}
+  // Keeps the button as wide as its text
+  .action {
+    align-self: flex-start;
+  }
 
-.error {
-  color: var(--mat-sys-error);
+  .error {
+    color: var(--mat-sys-error);
+  }
 }

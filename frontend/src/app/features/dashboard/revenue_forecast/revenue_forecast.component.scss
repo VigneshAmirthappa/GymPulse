@@ -3,55 +3,54 @@
   margin-top: 16px;
 }
 
-mat-card {
+.card-container {
   padding: 16px;
-}
 
-h3 {
-  margin: 0;
-  font: var(--mat-sys-title-medium);
-}
+  .card-title {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
 
-.quarter {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-}
+  .quarter-sub-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
 
-.number {
-  font: var(--mat-sys-headline-medium);
-}
+    .number {
+      font: var(--mat-sys-headline-medium);
+    }
+  }
 
-// ECharts needs a fixed height; the width follows the card
-.chart {
-  height: 300px;
-}
+  // ECharts needs a fixed height; the width follows the card
+  .chart {
+    height: 300px;
+  }
 
-summary {
-  cursor: pointer;
-}
+  .details-title {
+    cursor: pointer;
+  }
 
-table {
-  margin-top: 8px;
-  font-variant-numeric: tabular-nums; // digits line up under each other
-}
+  .table {
+    margin-top: 8px;
+    font-variant-numeric: tabular-nums; // digits line up under each other
 
-th,
-td {
-  padding: 4px 16px 4px 0;
-  text-align: right;
-}
+    .cell {
+      padding: 4px 16px 4px 0;
+      text-align: right;
+    }
 
-th:first-child {
-  text-align: left;
-}
+    .row-name {
+      text-align: left;
+    }
+  }
 
-// Keeps the button as wide as its text
-button {
-  align-self: flex-start;
-}
+  // Keeps the button as wide as its text
+  .action {
+    align-self: flex-start;
+  }
 
-.error {
-  color: var(--mat-sys-error);
+  .error {
+    color: var(--mat-sys-error);
+  }
 }

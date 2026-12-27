@@ -60,7 +60,7 @@ describe('App', () => {
   it('goes back to the login page after logging out', async () => {
     logInAs('admin');
     const { fixture, page } = await openApp('/dashboard');
-    page.querySelector<HTMLButtonElement>('.top-bar button')!.click();
+    page.querySelector<HTMLButtonElement>('.logout-button')!.click();
     await fixture.whenStable();
     expect(page.querySelector('app-login')).not.toBeNull();
     expect(page.querySelector('mat-nav-list')).toBeNull();

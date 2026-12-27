@@ -6,30 +6,30 @@
 }
 
 /* The colors come from src/styles/material_theme.scss */
-.top-bar {
+.top-bar-container {
   gap: 12px;
   background: var(--mat-sys-primary);
   color: var(--mat-sys-on-primary);
+
+  .role {
+    margin-left: auto; // pushes the role and the button to the right
+    text-transform: capitalize;
+  }
+
+  .logout-button {
+    color: inherit;
+  }
 }
 
-.role {
-  margin-left: auto; // pushes the role and the button to the right
-  text-transform: capitalize;
-}
-
-.top-bar button {
-  color: inherit;
-}
-
-mat-sidenav-container {
+.layout-container {
   flex: 1;
-}
 
-mat-sidenav {
-  width: 220px;
-}
+  .side-menu-sub-container {
+    width: 220px;
+  }
 
-mat-sidenav-content {
-  box-sizing: border-box;
-  padding: 24px;
+  .page-sub-container {
+    box-sizing: border-box;
+    padding: 24px;
+  }
 }

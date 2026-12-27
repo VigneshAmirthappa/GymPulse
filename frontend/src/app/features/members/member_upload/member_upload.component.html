@@ -1,10 +1,10 @@
-<mat-card>
-  <h3>Add members from a file</h3>
-  <p>
+<mat-card class="card-container">
+  <h3 class="card-title">Add members from a file</h3>
+  <p class="text">
     Excel, PDF or Word, with one table. It needs the columns Full name, Join date and Expiry date.
   </p>
 
-  <div class="choices">
+  <div class="choices-sub-container">
     @if (isAdmin) {
       <app-branch-picker (picked)="branchId.set($event.id)" />
     }
@@ -17,7 +17,12 @@
       hidden
       (change)="chooseFile($event)"
     />
-    <button matButton="outlined" [disabled]="branchId() === null || saving()" (click)="fileBox.click()">
+    <button
+      class="action"
+      matButton="outlined"
+      [disabled]="branchId() === null || saving()"
+      (click)="fileBox.click()"
+    >
       Choose a file
     </button>
     @if (branchId() === null) {
@@ -32,49 +37,49 @@
   }
 
   @if (savedMessage()) {
-    <p role="status">{{ savedMessage() }}</p>
+    <p class="text" role="status">{{ savedMessage() }}</p>
   }
 
   @if (checkError()) {
-    <p class="error" role="alert">{{ checkError() }}</p>
-    <button matButton="outlined" (click)="preview.reload()">Try again</button>
+    <p class="text error" role="alert">{{ checkError() }}</p>
+    <button class="action" matButton="outlined" (click)="preview.reload()">Try again</button>
   }
 
   @if (preview.hasValue()) {
     @let result = preview.value();
-    <p role="status">
+    <p class="text" role="status">
       {{ result.good_count }} of {{ result.total_rows }} rows are ready to save.
       {{ result.bad_count }} have problems.
     </p>
 
     @if (result.good_count > 0) {
-      <button matButton="filled" [disabled]="saving()" (click)="save()">
+      <button class="action" matButton="filled" [disabled]="saving()" (click)="save()">
         {{ saving() ? 'Saving...' : 'Save the ready rows' }}
       </button>
     }
     @if (saveError()) {
-      <p class="error" role="alert">{{ saveError() }}</p>
+      <p class="text error" role="alert">{{ saveError() }}</p>
     }
 
     @if (result.ignored_columns.length > 0) {
-      <p>Columns not used: {{ result.ignored_columns.join(', ') }}</p>
+      <p class="text">Columns not used: {{ result.ignored_columns.join(', ') }}</p>
     }
 
     @if (result.bad_rows.length > 0) {
-      <h4>Rows with problems</h4>
-      <div class="table-box" tabindex="0" role="region" aria-label="Rows with problems">
-        <table>
+      <h4 class="section-title">Rows with problems</h4>
+      <div class="table-sub-container" tabindex="0" role="region" aria-label="Rows with problems">
+        <table class="table">
           <thead>
             <tr>
-              <th scope="col">Row</th>
-              <th scope="col">What to fix</th>
+              <th class="cell" scope="col">Row</th>
+              <th class="cell" scope="col">What to fix</th>
             </tr>
           </thead>
           <tbody>
             @for (bad of result.bad_rows; track bad.row) {
               <tr>
-                <th scope="row">{{ bad.row }}</th>
-                <td>{{ bad.problems.join('. ') }}</td>
+                <th class="cell" scope="row">{{ bad.row }}</th>
+                <td class="cell">{{ bad.problems.join('. ') }}</td>
               </tr>
             }
           </tbody>
@@ -83,30 +88,30 @@
     }
 
     @if (result.good_rows.length > 0) {
-      <h4>Rows ready to save</h4>
-      <div class="table-box" tabindex="0" role="region" aria-label="Rows ready to save">
-        <table>
+      <h4 class="section-title">Rows ready to save</h4>
+      <div class="table-sub-container" tabindex="0" role="region" aria-label="Rows ready to save">
+        <table class="table">
           <thead>
             <tr>
-              <th scope="col">Row</th>
-              <th scope="col">Name</th>
-              <th scope="col">Phone</th>
-              <th scope="col">Email</th>
-              <th scope="col">Plan</th>
-              <th scope="col">Joined</th>
-              <th scope="col">Plan ends</th>
+              <th class="cell" scope="col">Row</th>
+              <th class="cell" scope="col">Name</th>
+              <th class="cell" scope="col">Phone</th>
+              <th class="cell" scope="col">Email</th>
+              <th class="cell" scope="col">Plan</th>
+              <th class="cell" scope="col">Joined</th>
+              <th class="cell" scope="col">Plan ends</th>
             </tr>
           </thead>
           <tbody>
             @for (good of result.good_rows; track good.row) {
               <tr>
-                <th scope="row">{{ good.row }}</th>
-                <td>{{ good.full_name }}</td>
-                <td>{{ good.phone ?? '–' }}</td>
-                <td>{{ good.email ?? '–' }}</td>
-                <td>{{ good.plan ?? '–' }}</td>
-                <td>{{ good.join_date | date: 'd MMM yyyy' }}</td>
-                <td>{{ good.expiry_date | date: 'd MMM yyyy' }}</td>
+                <th class="cell" scope="row">{{ good.row }}</th>
+                <td class="cell">{{ good.full_name }}</td>
+                <td class="cell">{{ good.phone ?? '–' }}</td>
+                <td class="cell">{{ good.email ?? '–' }}</td>
+                <td class="cell">{{ good.plan ?? '–' }}</td>
+                <td class="cell">{{ good.join_date | date: 'd MMM yyyy' }}</td>
+                <td class="cell">{{ good.expiry_date | date: 'd MMM yyyy' }}</td>
               </tr>
             }
           </tbody>

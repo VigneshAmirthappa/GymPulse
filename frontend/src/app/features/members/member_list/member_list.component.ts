@@ -15,7 +15,11 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
 import { Member } from '../../../shared/interfaces/member.interface';
-import { differentBranches, differentRisks, memberColumns } from '../../../shared/helpers/member_columns.helper';
+import {
+  differentBranches,
+  differentRisks,
+  memberColumns,
+} from '../../../shared/helpers/member_columns.helper';
 
 // Most members the backend sends in one reply
 const PAGE_SIZE = 500;

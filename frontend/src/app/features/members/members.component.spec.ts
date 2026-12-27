@@ -157,7 +157,7 @@ describe('Members', () => {
     openAs('manager');
     backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([asha]);
     await fixture.whenStable();
-    const button = page.querySelector<HTMLElement>('.heading button')!;
+    const button = page.querySelector<HTMLElement>('.heading-container button')!;
     expect(page.querySelector('app-member-upload')).toBeNull();
     button.click();
     await fixture.whenStable();
@@ -171,7 +171,7 @@ describe('Members', () => {
     openAs('manager');
     backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([asha]);
     await fixture.whenStable();
-    page.querySelector<HTMLElement>('.heading button')!.click();
+    page.querySelector<HTMLElement>('.heading-container button')!.click();
     await fixture.whenStable();
 
     const upload = fixture.debugElement.query(By.directive(MemberUpload));

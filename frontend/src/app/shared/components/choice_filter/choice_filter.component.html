@@ -1,4 +1,4 @@
-<select [attr.aria-label]="params()?.label" (change)="pick($event)">
+<select class="choice-list" [attr.aria-label]="params()?.label" (change)="pick($event)">
   <option value="" [selected]="picked() === ''">{{ params()?.anyText }}</option>
   @for (choice of choices(); track choice) {
     <option [value]="choice" [selected]="picked() === choice">{{ textOf(choice) }}</option>

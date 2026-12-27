@@ -1,0 +1,51 @@
+<h4 class="form-title">{{ oldPlan() ? 'Change ' + oldPlan()!.name : 'Add a plan' }}</h4>
+
+<form class="form-container" [formRoot]="planForm">
+  <mat-form-field class="field-sub-container">
+    <mat-label>Name</mat-label>
+    <input matInput autocomplete="off" [formField]="planForm.name" />
+    @for (error of planForm.name().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field class="field-sub-container">
+    <mat-label>Length in months</mat-label>
+    <input class="number-box" matInput type="number" [formField]="planForm.duration_months" />
+    @for (error of planForm.duration_months().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field class="field-sub-container">
+    <mat-label>Price in ₹</mat-label>
+    <input class="number-box" matInput type="number" [formField]="planForm.price" />
+    @for (error of planForm.price().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <mat-form-field class="field-sub-container">
+    <mat-label>Freeze days</mat-label>
+    <input class="number-box" matInput type="number" [formField]="planForm.freeze_days" />
+    @for (error of planForm.freeze_days().errors(); track error.kind) {
+      <mat-error>{{ error.message }}</mat-error>
+    }
+  </mat-form-field>
+
+  <button matButton="filled" type="submit" [disabled]="planForm().submitting()">
+    {{ oldPlan() ? 'Save' : 'Add plan' }}
+  </button>
+  @if (oldPlan()) {
+    <button matButton type="button" [disabled]="planForm().submitting()" (click)="cancelled.emit()">
+      Cancel
+    </button>
+  }
+</form>
+
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

@@ -230,6 +230,8 @@ The PDF is cut at its headings (`4. Freezing a membership`), and a section over 
 
 A new upload replaces the old rules. A manager gets **403**, a file over 5 MB gives **413**, and a file without readable text (like a scan) gives **422** and keeps the old rules.
 
+`GET /rules` shows which PDF is in use, and `DELETE /rules` deletes the rules (admin only). Both are on the **Settings** page too.
+
 **Ask a question:** use the [assistant](#assistant-langgraph), `POST /chat` with `{"message": "Can I pause my plan?"}`. An AI writes a short answer from the rules only, and also understands typos ("cn i frze my membrship"). `sources` has the exact rules behind the answer, copied word for word from the PDF by our code, with their number, section and page. If the rules don't cover the question, it says so.
 
 The AI's own sentence can still be wrong now and then, so the exact rule is always there to check it.
@@ -476,7 +478,7 @@ GymPulse/
     │       ├── store.py    saves the chunks in ChromaDB and searches them by meaning
     │       ├── answer.py   the AI answers a question, with the exact rules it used
     │       ├── check_answers.py  asks the real AI 15 sample questions
-    │       └── rules.py    /rules API: upload the PDF
+    │       └── rules.py    /rules API: upload, show or delete the PDF
     ├── samples/            sample member files (.xlsx, .pdf, .docx), sample payments (.xlsx) and the sample gym rules (.pdf)
     └── tests/
         ├── test_health.py  tests for /health

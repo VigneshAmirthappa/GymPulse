@@ -4,6 +4,45 @@
     The AI Assistant answers questions from this PDF, up to 5 MB. A new PDF replaces the old rules.
   </p>
 
+  @if (savedFile.error()) {
+    <p class="text error" role="alert">Could not load the saved PDF.</p>
+    <button matButton="outlined" type="button" (click)="savedFile.reload()">Try again</button>
+  }
+
+  @if (savedFile.hasValue()) {
+    @if (savedFile.value(); as saved) {
+      <div class="choices-sub-container">
+        <span>
+          Saved PDF: <strong>{{ saved.file_name ?? 'Gym rules (name not known)' }}</strong>
+          @if (saved.uploaded_at) {
+            , {{ saved.uploaded_at | date: 'd MMM yyyy, h:mm a' }}
+          }
+        </span>
+        @if (asking()) {
+          <span role="alert">Delete the rules? The AI Assistant cannot answer from them then.</span>
+          <button class="error" matButton type="button" [disabled]="deleting()" (click)="delete()">
+            {{ deleting() ? 'Deleting...' : 'Yes, delete' }}
+          </button>
+          <button matButton type="button" [disabled]="deleting()" (click)="asking.set(false)">
+            Cancel
+          </button>
+        } @else {
+          <button
+            matIconButton
+            type="button"
+            aria-label="Delete the gym rules"
+            [disabled]="uploading()"
+            (click)="asking.set(true)"
+          >
+            <mat-icon>delete</mat-icon>
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="text">No rules saved yet.</p>
+    }
+  }
+
   <div class="choices-sub-container">
     <!-- The real file box is hidden, because it cannot be styled; the button opens it -->
     <input
@@ -14,7 +53,12 @@
       hidden
       (change)="chooseFile($event)"
     />
-    <button matButton="outlined" type="button" [disabled]="uploading()" (click)="fileBox.click()">
+    <button
+      matButton="outlined"
+      type="button"
+      [disabled]="uploading() || deleting()"
+      (click)="fileBox.click()"
+    >
       Choose a PDF
     </button>
     @if (file(); as chosenFile) {
@@ -22,7 +66,7 @@
       <button
         matButton="filled"
         type="button"
-        [disabled]="uploading()"
+        [disabled]="uploading() || deleting()"
         (click)="upload(chosenFile)"
       >
         {{ uploading() ? 'Uploading...' : 'Replace the rules' }}

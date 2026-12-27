@@ -40,5 +40,6 @@ export const API_ENDPOINTS = {
   savePaymentsFile: `${API_BASE}/payments/import`, // saves the good rows of a file
   uploads: `${API_BASE}/uploads`, // the saved files of members or payments
   upload: (uploadId: number) => `${API_BASE}/uploads/${uploadId}`, // to delete one, with its rows
+  rules: `${API_BASE}/rules`, // which rules PDF is in use, also to delete it
   uploadRules: `${API_BASE}/rules/upload`, // the gym rules PDF; replaces the old rules
 };

@@ -260,7 +260,7 @@ def test_bad_rows_say_what_is_wrong(client):
     assert found == {
         2: ["Phone and email are empty: one is needed to find the member"],
         3: ["Phone '12345' is not a 10-digit number"],
-        4: ["No member of this branch has 9000000000. Upload the members first"],
+        4: ["No member of Adyar has 9000000000. Check that you picked the right branch, or add this member first"],
         5: ["The phone and the email belong to two different members"],
         6: ["Payment date is in the future", "Amount '0' is not an amount above 0 (use 4500 or 4500.50)",
             "Type 'Locker' must be Membership or PT"],

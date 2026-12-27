@@ -46,6 +46,8 @@ export class MemberTable {
   members = httpResource<Member[]>(() => {
     const branchId = this.branchId();
     const branch: Record<string, number> = branchId === null ? {} : { branch_id: branchId };
-    return { url: API_ENDPOINTS.members, params: { ...branch, ...this.table().filters, limit: 5 } };
+    const params = { ...branch, ...this.table().filters, limit: 5 };
+    const httpRequest = { url: API_ENDPOINTS.members, params };
+    return httpRequest;
   });
 }

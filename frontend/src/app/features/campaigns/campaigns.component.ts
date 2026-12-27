@@ -53,9 +53,10 @@ export class Campaigns {
   branchId = computed(() => this.branch().id);
 
   // The newest 20 campaigns; loads again when branchId changes
-  campaigns = httpResource<Campaign[]>(() =>
-    branchRequest(API_ENDPOINTS.campaigns, this.branchId()),
-  );
+  campaigns = httpResource<Campaign[]>(() => {
+    const httpRequest = branchRequest(API_ENDPOINTS.campaigns, this.branchId());
+    return httpRequest;
+  });
 
   saving = signal(false); // true until the backend answers
   failed = signal({ draftId: 0, reason: '' }); // the message that was not saved, and why
@@ -102,7 +103,9 @@ export class Campaigns {
     const url = API_ENDPOINTS.campaignSent(campaign.id);
     this.saving.set(true);
     try {
-      this.showChanged(await firstValueFrom(this.http.post<Campaign>(url, null)));
+      const httpRequest = this.http.post<Campaign>(url, null);
+      const changed = await firstValueFrom(httpRequest);
+      this.showChanged(changed);
       this.closeConfirm();
     } catch (error) {
       const reason = errorMessage(error, 'Could not mark it as sent. Please try again.');
@@ -141,7 +144,9 @@ export class Campaigns {
     this.failed.set({ draftId: 0, reason: '' });
     this.saving.set(true);
     try {
-      this.showChanged(await firstValueFrom(this.http.patch<Campaign>(url, change)));
+      const httpRequest = this.http.patch<Campaign>(url, change);
+      const changed = await firstValueFrom(httpRequest);
+      this.showChanged(changed);
       return true;
     } catch (error) {
       const reason = errorMessage(error, 'Could not save your change. Please try again.');

@@ -83,7 +83,8 @@ export class MemberList {
     // Stops early when the page is closed
     while (!abortSignal.aborted) {
       const params = { ...branch, limit: PAGE_SIZE, offset: everyone.length };
-      const page = await firstValueFrom(this.http.get<Member[]>(API_ENDPOINTS.members, { params }));
+      const httpRequest = this.http.get<Member[]>(API_ENDPOINTS.members, { params });
+      const page = await firstValueFrom(httpRequest);
       everyone.push(...page);
       if (page.length < PAGE_SIZE) break; // that was the last page
     }

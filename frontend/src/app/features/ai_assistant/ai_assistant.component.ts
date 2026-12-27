@@ -75,13 +75,13 @@ export class AiAssistant {
   // Shows each step as it arrives, and returns the answer at the end
   private async askAssistant(message: string): Promise<ChatReply> {
     let lines: ChatLine[] = [];
-    const request = this.http.post(
+    const httpRequest = this.http.post(
       API_ENDPOINTS.chatStream,
       { message },
       { observe: 'events', reportProgress: true, responseType: 'text' }, // tell us about each new part
     );
     await lastValueFrom(
-      request.pipe(
+      httpRequest.pipe(
         tap((event) => {
           // A new part arrived: partialText is all the text so far
           if (event.type === HttpEventType.DownloadProgress) {

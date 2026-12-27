@@ -28,7 +28,8 @@ export class KeyNumbers {
   branchId = input<number | null>(null); // null means all branches
 
   // Loads again when branchId changes
-  numbers = httpResource<KeyNumbersReply>(() =>
-    branchRequest(API_ENDPOINTS.keyNumbers, this.branchId()),
-  );
+  numbers = httpResource<KeyNumbersReply>(() => {
+    const httpRequest = branchRequest(API_ENDPOINTS.keyNumbers, this.branchId());
+    return httpRequest;
+  });
 }

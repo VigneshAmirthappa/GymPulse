@@ -41,7 +41,8 @@ export class GoalForm {
 
   private async save() {
     try {
-      await firstValueFrom(this.http.put(API_ENDPOINTS.targets, this.goal()));
+      const httpRequest = this.http.put(API_ENDPOINTS.targets, this.goal());
+      await firstValueFrom(httpRequest);
       this.message.set('Goal saved.');
       this.goalForm().reset({ branch_id: this.branchId(), target_amount: null });
       this.saved.emit();

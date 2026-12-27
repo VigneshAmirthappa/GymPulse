@@ -127,13 +127,33 @@ Header names match loosely (`Name`, `Mobile`, `Valid till` work too); other colu
 
 **Try it in `/docs`:** log in and click **Authorize**, open `POST /members/import/preview`, click **Try it out**, choose a file from `backend/samples/` and enter a `branch_id` (e.g. `2`). Each sample has 6 good rows and 4 bad rows. Then do the same with `POST /members/import` to save them.
 
+## Import payments
+
+Also on the **Settings** page. Works like the member import: `POST /payments/import/preview` checks the file and saves nothing, `POST /payments/import` saves only the good rows. **Upload the members first**, because every payment must belong to a member of the branch.
+
+| Column | Needed? | Rule |
+|---|---|---|
+| Phone or Email | one of them | finds the member; one column called `Phone or email` works too |
+| Payment date | yes | the same date formats as above, not in the future |
+| Amount | yes | above 0, e.g. `4500` or `₹4,500.00` |
+| Type | yes | `Membership` or `PT` |
+| Plan | yes | the name of the plan or PT package; switched-off ones work too |
+
+A payment that is already saved, or is twice in the file, is a bad row, so uploading the same file again is safe.
+
+- **Expiry dates:** each membership payment counts as one full plan, so a plan paid in parts must be one row. A payment made after the member was added to the app is a renewal: the new plan starts when the current one ends, or on the payment day if it already ended. Older payments are history: they only move the date if their own plan ends later. The preview lists every date that will move (`renewed_members`).
+- **PT:** a PT payment from the last 60 days marks the member as having PT.
+- **Learning:** after saving, the churn model and the revenue forecast learn again in the background. With too little history they are skipped (see `docker compose logs api`).
+
+Try it with `backend/samples/payments.xlsx` (6 good rows, 3 bad rows) after importing `members.xlsx` into the same branch.
+
 ## Churn risk
 
 "Churn" = a member's plan runs out and they don't renew. The churn model (`app/ml/churn.py`) gives every active member a **chance of leaving** at their next renewal (`churn_score`, 0 to 1) and a label (`churn_risk`): **low** (under 0.35), **medium** (0.35 to 0.45) or **high** (0.45 and up).
 
 It learns only from **payments**, because the gym does not record visits. From every past moment a plan ended, it looks at 10 clues known at that moment, such as how long they have been a member, how many times they renewed, whether they paid late, whether they moved to a shorter plan, and whether they bought PT, and at what happened next: renewed or left.
 
-Train it (and score everyone) after seeding, and again whenever you want it to learn from new payments:
+It learns again by itself after a [payment import](#import-payments). Train it by hand after seeding:
 
 ```bash
 docker compose exec api python -m app.ml.churn
@@ -160,7 +180,7 @@ Holt-Winters was picked in a test: the models learned from older months and gues
 
 Linear regression (a trend line plus a January bump) was also tried, 23% and 34% off, and dropped. "Same month last year" stays in the test as the yardstick: Holt-Winters must keep beating it.
 
-Its own ranges were too narrow in that test, so they are widened by the amount the test showed was needed. Make the forecast after seeding, and again each month:
+Its own ranges were too narrow in that test, so they are widened by the amount the test showed was needed. A [payment import](#import-payments) makes a new forecast by itself. Make it by hand after seeding, and in a month without an import:
 
 ```bash
 docker compose exec api python -m app.ml.forecast
@@ -417,6 +437,7 @@ GymPulse/
     │   ├── management/     running the gym: members, setup and dashboard
     │   │   ├── members.py  GET /members (filtered by branch)
     │   │   ├── member_import.py  member upload from Excel, PDF and Word
+    │   │   ├── payment_import.py  payment upload from Excel, PDF and Word
     │   │   ├── campaigns.py  /campaigns API: run the AI team, read, change and approve the messages the AI wrote
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
@@ -437,6 +458,7 @@ GymPulse/
     │   │   └── server.py   the MCP server: login check and tools, at /mcp
     │   ├── ml/             predictions
     │   │   ├── churn.py    churn risk model: train, test, save, score, /churn API
+    │   │   ├── retrain.py  learns again in the background after a payment import
     │   │   ├── forecast.py  revenue forecast: monthly totals, model test, /forecast API
     │   │   └── planner.py  revenue target planner: gap, plan, /targets API
     │   └── rag/            search in the gym rules
@@ -445,7 +467,7 @@ GymPulse/
     │       ├── answer.py   the AI answers a question, with the exact rules it used
     │       ├── check_answers.py  asks the real AI 15 sample questions
     │       └── rules.py    /rules API: upload the PDF
-    ├── samples/            sample member files (.xlsx, .pdf, .docx) and the sample gym rules (.pdf)
+    ├── samples/            sample member files (.xlsx, .pdf, .docx), sample payments (.xlsx) and the sample gym rules (.pdf)
     └── tests/
         ├── test_health.py  tests for /health
         ├── test_models.py  checks all 9 tables are defined
@@ -454,6 +476,7 @@ GymPulse/
         ├── test_setup.py   setup API and who may change what
         ├── test_dashboard.py  dashboard numbers match the seed data
         ├── test_import.py  member import: good rows saved, bad rows reported
+        ├── test_payment_import.py  payment upload, new expiry dates and learning again
         ├── test_churn.py   churn model: no leakage, labels, saving, scoring, /churn API
         ├── test_forecast.py  revenue forecast: totals, exams, scores, /forecast API
         ├── test_chunk.py   gym rules PDF: chunks, headings and page numbers

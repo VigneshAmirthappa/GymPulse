@@ -36,5 +36,7 @@ export const API_ENDPOINTS = {
   ptPackage: (packageId: number) => `${API_BASE}/pt-packages/${packageId}`, // to change one, or switch it off or on
   checkMembersFile: `${API_BASE}/members/import/preview`, // checks a file, saves nothing
   saveMembersFile: `${API_BASE}/members/import`, // saves the good rows of a file
+  checkPaymentsFile: `${API_BASE}/payments/import/preview`, // checks a file, saves nothing
+  savePaymentsFile: `${API_BASE}/payments/import`, // saves the good rows of a file
   uploadRules: `${API_BASE}/rules/upload`, // the gym rules PDF; replaces the old rules
 };

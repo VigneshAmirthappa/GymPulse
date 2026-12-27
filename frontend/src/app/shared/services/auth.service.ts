@@ -15,8 +15,8 @@ export class Auth {
   user = signal<LoggedInUser | null>(this.readSavedUser());
 
   async login(email: string, password: string) {
-    const request = this.http.post<LoggedInUser>(API_ENDPOINTS.login, { email, password });
-    const user = await firstValueFrom(request); // a wrong password throws an error
+    const httpRequest = this.http.post<LoggedInUser>(API_ENDPOINTS.login, { email, password });
+    const user = await firstValueFrom(httpRequest); // a wrong password throws an error
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
     this.user.set(user);
   }

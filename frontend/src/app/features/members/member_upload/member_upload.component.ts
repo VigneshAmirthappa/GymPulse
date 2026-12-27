@@ -49,7 +49,8 @@ export class MemberUpload {
   preview = httpResource<UploadPreview>(() => {
     const body = this.body();
     if (!body) return undefined; // not ready: send nothing
-    return { url: API_ENDPOINTS.checkMembersFile, method: 'POST', body };
+    const httpRequest = { url: API_ENDPOINTS.checkMembersFile, method: 'POST', body };
+    return httpRequest;
   });
 
   // The backend says what is wrong with the file, such as a wrong file type
@@ -74,8 +75,8 @@ export class MemberUpload {
     this.saving.set(true);
     this.saveError.set('');
     try {
-      const request = this.http.post<UploadSaved>(API_ENDPOINTS.saveMembersFile, this.body());
-      const result = await firstValueFrom(request);
+      const httpRequest = this.http.post<UploadSaved>(API_ENDPOINTS.saveMembersFile, this.body());
+      const result = await firstValueFrom(httpRequest);
       this.file.set(null); // done with this file
       this.savedMessage.set(
         `Members saved: ${result.saved_count}. Rows not saved: ${result.bad_count}.`,

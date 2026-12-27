@@ -43,7 +43,9 @@ export class TargetPlanner {
   plan = httpResource<TargetPlanReply>(() => {
     const branchId = this.branchId();
     if (branchId === null) return undefined; // goals are per branch, so no request
-    return { url: API_ENDPOINTS.targetPlan, params: { branch_id: branchId, ...this.mix() } };
+    const params = { branch_id: branchId, ...this.mix() };
+    const httpRequest = { url: API_ENDPOINTS.targetPlan, params };
+    return httpRequest;
   });
 
   leverNames = LEVER_NAMES;

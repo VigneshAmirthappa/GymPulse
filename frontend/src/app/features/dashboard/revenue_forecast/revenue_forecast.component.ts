@@ -28,9 +28,10 @@ import { forecastChart } from '../../../shared/helpers/forecast_chart.helper';
 export class RevenueForecast {
   branchId = input<number | null>(null); // null means all branches
 
-  forecast = httpResource<RevenueForecastReply>(() =>
-    branchRequest(API_ENDPOINTS.revenueForecast, this.branchId()),
-  );
+  forecast = httpResource<RevenueForecastReply>(() => {
+    const httpRequest = branchRequest(API_ENDPOINTS.revenueForecast, this.branchId());
+    return httpRequest;
+  });
 
   // Updates when the forecast changes
   chart = computed(() =>

@@ -6,7 +6,33 @@ GymPulse is an AI assistant for a multi-branch gym. It shows which members are a
 
 There are two kinds of user. The **admin** (gym owner) sets up branches, plans, member files and gym rules, and sees all branches. A **branch manager** sees only their own branch.
 
-> **Status:** all the main features are built, and the whole app runs on your computer with Docker. Still to come: a demo walkthrough with screenshots. All names and numbers in the sample data are made up.
+> **Status:** all the main features are built, and the whole app runs on your computer with Docker. All names and numbers in the sample data are made up.
+
+![The assistant answers a question from the gym rules, then one from the gym's data](docs/demo.gif)
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    user([Admin or manager]) --> screens[Screens<br/>Angular]
+    screens --> api[API<br/>FastAPI]
+    api --> db[(Database<br/>PostgreSQL)]
+    api --> ml[Predictions<br/>churn risk and revenue]
+    ml --> db
+    api --> assistant[AI Assistant<br/>LangGraph]
+    api --> team[AI team<br/>Agno]
+    assistant --> team
+    assistant --> rules[(Gym rules<br/>ChromaDB)]
+    assistant --> mcp[MCP server<br/>login and branch checks]
+    team --> mcp
+    mcp --> db
+    mcp --> rules
+    assistant -.-> openai[OpenAI]
+    team -.-> openai
+    rules -.-> openai
+```
+
+The AI never reads the database directly. It asks the MCP server, which checks the login and the branch every time. Messages written by the AI team are only drafts: a person approves them.
 
 ## Tech stack
 
@@ -53,6 +79,15 @@ docker compose exec api python -m app.seed
 
 This empties every table first, so you can run it again at any time. Demo logins: `admin@gympulse.example`, or a manager such as `manager.annanagar@gympulse.example`, all with password `demo1234`.
 
+Then train the churn model and make the revenue forecast, so the dashboard can show who may leave and next quarter's revenue:
+
+```bash
+docker compose exec api python -m app.ml.churn
+docker compose exec api python -m app.ml.forecast
+```
+
+The AI Assistant, the gym rules and the AI team also need an `LLM_API_KEY` in `.env` (see [Gym rules](#gym-rules)). Everything else works without one.
+
 Now open **http://localhost:8080** and log in.
 
 To change the screens and see each change right away, use Angular's own server instead (needs [Node.js](https://nodejs.org) 24). It runs at http://localhost:4200 and uses the same API:
@@ -64,6 +99,34 @@ npm start
 ```
 
 To stop everything, press `Ctrl+C`, then run `docker compose down`.
+
+## Demo walkthrough
+
+About 5 minutes, after the steps in [Run it](#run-it). Steps 4 to 6 use the paid AI, so they need an `LLM_API_KEY`.
+
+1. **Dashboard:** log in as the admin. See the 4 numbers, the revenue forecast, and who may leave. Pick a branch, enter a goal in the target planner, and see how to reach it.
+
+   ![Dashboard with the key numbers and the revenue forecast](docs/dashboard.png)
+
+2. **Members:** filter by branch, by risk, or by the day the plan ends.
+
+   ![Members table with filters](docs/members.png)
+
+3. **Settings:** upload `backend/samples/members.xlsx` for one branch, then `payments.xlsx` for the **same** branch. Both show the good and bad rows before you save. Some rows are wrong on purpose. The bin icon deletes a file and everything saved from it: payments first, then members.
+
+   ![Settings page with the saved files](docs/settings.png)
+
+4. **Gym rules:** also on the Settings page, upload `backend/samples/gym_rules.pdf`.
+
+5. **AI Assistant:** ask "Can I pause my membership?" and open the rule under the answer. Then ask "How many active members does Anna Nagar have?" and open "What the assistant did". A question that is not about the gym gets a polite no.
+
+   ![The assistant with the gym rule behind its answer](docs/assistant.png)
+
+6. **Campaigns:** pick a branch and click **Run AI team**. Read each message, change it if needed, and approve or reject it. The app never sends anything: send the messages yourself, then click **Mark as sent**.
+
+   ![A message written by the AI team, waiting for approval](docs/campaigns.png)
+
+7. **Manager:** log out, and log in as `manager.annanagar@gympulse.example`. You now see only Anna Nagar, and no Settings page.
 
 ## Log in
 
@@ -431,6 +494,7 @@ GymPulse/
 ├── docker-compose.yml      starts the db, api and frontend containers
 ├── .env.example            sample settings; copy to .env
 ├── .github/workflows/ci.yml  runs the tests on GitHub
+├── docs/                   pictures for this README
 ├── frontend/               the screens (Angular)
 │   ├── Dockerfile          builds the frontend container
 │   ├── nginx.conf          web server settings: serves the screens, sends /api calls to the API

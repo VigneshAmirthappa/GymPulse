@@ -6,8 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai_agent import graph
-from app.ai_agent.guardrails import MOST_CHARACTERS, TRICK_PHRASES, is_allowed
 from app.auth.auth import get_current_user
+from app.guards.input_guard import MOST_CHARACTERS, TRICK_PHRASES, is_allowed
 from app.helpers.models import User
 from app.main import app
 

@@ -19,9 +19,9 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.ai_agent.guardrails import hide_contacts
 from app.auth.auth import allowed_branch_id, bearer, get_current_user
 from app.connection.database import get_session
+from app.guards.output_guard import hide_contacts
 from app.helpers.models import Branch, Campaign, CampaignDraft, User
 from app.multi_agent.renewal_team import run_renewal_team
 from app.multi_agent.renewal_tools import CampaignType

@@ -25,8 +25,9 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 
 from app.ai_agent.data_agent import ask_data_agent, tool_steps
-from app.ai_agent.guardrails import MOST_CHARACTERS, hide_contacts, is_allowed
 from app.ai_agent.router import Path, pick_path
+from app.guards.input_guard import MOST_CHARACTERS, is_allowed
+from app.guards.output_guard import hide_contacts
 from app.multi_agent.renewal_team import run_renewal_team
 from app.rag.answer import NOT_IN_RULES, Source, answer_question
 

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/VigneshAmirthappa/GymPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/VigneshAmirthappa/GymPulse/actions/workflows/ci.yml)
 
-GymPulse is an AI assistant for a multi-branch gym. It shows which members are about to leave, forecasts next quarter's revenue per branch, answers rule and data questions in plain English, and drafts renewal messages that a person approves before they are sent.
+GymPulse is an AI-powered CRM and forecasting tool for a multi-branch gym. It shows which members are about to leave, forecasts next quarter's revenue per branch, answers rule and data questions in plain English, and drafts renewal messages that a person approves before they are sent.
 
 There are two kinds of user. The **admin** (gym owner) sets up branches, plans, member files and gym rules, and sees all branches. A **branch manager** sees only their own branch.
 

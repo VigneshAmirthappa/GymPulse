@@ -8,7 +8,7 @@ import pytest
 
 from app.ai_agent import evaluate, graph
 from app.ai_agent.evaluate import QUESTIONS, ask, citation, expected, refusal, route, save_questions, show_scores
-from app.ai_agent.guardrails import is_allowed
+from app.guards.input_guard import is_allowed
 from app.rag.answer import NOT_IN_RULES, RuleAnswer, Source
 
 RULE = Source(rule="4.2", section="4. Freezing", page=1, text="4.2 Freeze days for each plan.")

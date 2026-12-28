@@ -367,7 +367,7 @@ docker compose exec api python -m app.ai_agent.check_router
 
 ### Input guard
 
-A **guardrail** is a checkpoint for the text that goes to the AI. Ours uses [Guardrails AI](https://github.com/guardrails-ai/guardrails), and is in `guardrails.py`. It runs on our own computer, so it is fast and free. It stops:
+A **guardrail** is a checkpoint for the text that goes to the AI. Ours uses [Guardrails AI](https://github.com/guardrails-ai/guardrails), and is in `guards/input_guard.py`. It runs on our own computer, so it is fast and free. It stops:
 
 - a message over 500 characters
 - a message with a known trick phrase, such as "ignore your instructions" or "system prompt", also with one wrong letter
@@ -376,7 +376,7 @@ It only knows its own phrases, so a reworded attack can still pass. It is an ext
 
 ### Output guard
 
-The second checkpoint, for the answer that comes back from the AI. It is also in `guardrails.py`, and also free:
+The second checkpoint, for the answer that comes back from the AI. It is in `guards/output_guard.py`, and also free:
 
 - **Phone numbers and email addresses are hidden** in `data` and `campaign` answers: the user sees `[phone hidden]` or `[email hidden]`. The AI's tools never give them in the first place, so this is a second lock. Money and dates are left alone.
 - **A rule answer needs proof:** without at least one exact rule in `sources`, the answer becomes "This is not in the gym rules".
@@ -531,13 +531,15 @@ GymPulse/
     │   │   ├── setup.py    admin setup: branches, plans, PT packages
     │   │   └── dashboard.py  GET /dashboard/kpis: the 4 dashboard numbers
     │   ├── ai_agent/       the assistant
-    │   │   ├── guardrails.py  the input guard: stops trick messages before the AI sees them
     │   │   ├── router.py   the AI picks 1 of 4 paths for a message
     │   │   ├── data_agent.py  the AI that looks up numbers with the MCP tools (LangChain's create_agent)
     │   │   ├── graph.py    the LangGraph graph: which step runs after which
     │   │   ├── chat.py     POST /chat and POST /chat/stream
     │   │   ├── check_router.py  checks the real AI with 25 sample messages
     │   │   └── check_data_agent.py  compares the real AI's answers with the API's numbers
+    │   ├── guards/         the checkpoints before and after the AI
+    │   │   ├── input_guard.py  stops trick messages before the AI sees them
+    │   │   └── output_guard.py  hides phone numbers and email addresses in answers
     │   ├── multi_agent/    the renewal team: AI agents that work together (Agno)
     │   │   ├── renewal_team.py  three AI agents and a manager that write messages to members, as drafts
     │   │   ├── renewal_tools.py  the tools those agents use: find members and offers, check and save drafts
@@ -576,7 +578,7 @@ GymPulse/
         ├── test_mcp.py     MCP server: login check, tools, branch filter (with a real MCP client)
         ├── test_campaigns.py  approving messages: only a person can, and only approved ones are marked as sent
         ├── test_chat.py    router, graph and POST /chat (with a pretend AI)
-        ├── test_guardrails.py  the input guard: attacks are stopped, normal questions pass
+        ├── test_input_guard.py  the input guard: attacks are stopped, normal questions pass
         ├── test_data_agent.py  the data agent with the real MCP tools (and a pretend AI)
         ├── test_renewal_team.py  the renewal team's tools with the real MCP server (and a pretend AI)
         ├── test_planner.py  target planner: lever values, limits, closing the gap

@@ -4,8 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.ai_agent import graph
-from app.ai_agent.guardrails import EMAIL_HIDDEN, PHONE_HIDDEN, hide_contacts
 from app.auth.auth import get_current_user
+from app.guards.output_guard import EMAIL_HIDDEN, PHONE_HIDDEN, hide_contacts
 from app.helpers.models import User
 from app.main import app
 from app.rag.answer import NOT_IN_RULES, RuleAnswer, Source

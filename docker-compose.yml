@@ -4,13 +4,14 @@
 
 services:
   db:
+    container_name: gympulse-db
     image: postgres:16
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-gympulse}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gympulse}
       POSTGRES_DB: ${POSTGRES_DB:-gympulse}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"  # only this computer can connect
     volumes:
       - db_data:/var/lib/postgresql/data
     # The api waits until this check passes, so it never starts before the database is ready.
@@ -21,6 +22,7 @@ services:
       retries: 10
 
   api:
+    container_name: gympulse-api
     build: ./backend
     environment:
       # Inside Docker the database host is the service name "db", not localhost.
@@ -43,7 +45,7 @@ services:
       LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-gympulse}
       LANGSMITH_ENDPOINT: ${LANGSMITH_ENDPOINT:-https://api.smith.langchain.com}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"  # only this computer can connect
     volumes:
       # The trained churn model (python -m app.ml.churn) is saved here, so it survives rebuilds.
       - ml_models:/code/ml_models
@@ -55,6 +57,7 @@ services:
 
   # The screens (Angular). Open http://localhost:8080
   frontend:
+    container_name: gympulse-ui
     build: ./frontend
     ports:
       - "8080:80"

@@ -1,0 +1,10 @@
+# Not copied into the Docker image
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.env
+.venv
+tests
+samples
+chroma_db
+ml_models

@@ -1,0 +1,245 @@
+{
+  "model": "Holt-Winters",
+  "made_on": "2026-12-27",
+  "last_full_month": "2026-11",
+  "range_chance": 0.8,
+  "range_factor": 1.43,
+  "scorecard": [
+    {
+      "model": "Holt-Winters",
+      "gym_mape": 16.7,
+      "gym_mae": 224694.0,
+      "gym_bias": 4.1,
+      "branch_mape": 27.2,
+      "branch_bias": 4.2,
+      "coverage": 64.0
+    },
+    {
+      "model": "Seasonal naive",
+      "gym_mape": 33.0,
+      "gym_mae": 492750.0,
+      "gym_bias": -33.5,
+      "branch_mape": 32.5,
+      "branch_bias": -33.4,
+      "coverage": null
+    }
+  ],
+  "forecasts": {
+    "1": {
+      "branch_name": "Anna Nagar",
+      "test_mape": 17.0,
+      "months": [
+        {
+          "month": "2026-12",
+          "guess": 402328.0,
+          "low": 268298.0,
+          "high": 536358.0
+        },
+        {
+          "month": "2027-01",
+          "guess": 409069.0,
+          "low": 274479.0,
+          "high": 543659.0
+        },
+        {
+          "month": "2027-02",
+          "guess": 415675.0,
+          "low": 280527.0,
+          "high": 550824.0
+        },
+        {
+          "month": "2027-03",
+          "guess": 422149.0,
+          "low": 286445.0,
+          "high": 557854.0
+        }
+      ],
+      "next_quarter": {
+        "start": "2027-01",
+        "guess": 1246893.0,
+        "low": 841451.0,
+        "high": 1652337.0
+      }
+    },
+    "2": {
+      "branch_name": "Thiyagaraya Nagar",
+      "test_mape": 23.2,
+      "months": [
+        {
+          "month": "2026-12",
+          "guess": 388273.0,
+          "low": 250733.0,
+          "high": 525813.0
+        },
+        {
+          "month": "2027-01",
+          "guess": 397281.0,
+          "low": 259730.0,
+          "high": 534832.0
+        },
+        {
+          "month": "2027-02",
+          "guess": 406109.0,
+          "low": 268532.0,
+          "high": 543685.0
+        },
+        {
+          "month": "2027-03",
+          "guess": 414760.0,
+          "low": 277139.0,
+          "high": 552380.0
+        }
+      ],
+      "next_quarter": {
+        "start": "2027-01",
+        "guess": 1218150.0,
+        "low": 805401.0,
+        "high": 1630897.0
+      }
+    },
+    "3": {
+      "branch_name": "Velachery",
+      "test_mape": 26.1,
+      "months": [
+        {
+          "month": "2026-12",
+          "guess": 337102.0,
+          "low": 236797.0,
+          "high": 437408.0
+        },
+        {
+          "month": "2027-01",
+          "guess": 345550.0,
+          "low": 245209.0,
+          "high": 445891.0
+        },
+        {
+          "month": "2027-02",
+          "guess": 353829.0,
+          "low": 253408.0,
+          "high": 454249.0
+        },
+        {
+          "month": "2027-03",
+          "guess": 361942.0,
+          "low": 261384.0,
+          "high": 462499.0
+        }
+      ],
+      "next_quarter": {
+        "start": "2027-01",
+        "guess": 1061321.0,
+        "low": 760001.0,
+        "high": 1362639.0
+      }
+    },
+    "4": {
+      "branch_name": "Adyar",
+      "test_mape": 34.2,
+      "months": [
+        {
+          "month": "2026-12",
+          "guess": 259211.0,
+          "low": 113711.0,
+          "high": 404710.0
+        },
+        {
+          "month": "2027-01",
+          "guess": 263198.0,
+          "low": 117162.0,
+          "high": 409234.0
+        },
+        {
+          "month": "2027-02",
+          "guess": 267105.0,
+          "low": 120534.0,
+          "high": 413676.0
+        },
+        {
+          "month": "2027-03",
+          "guess": 270934.0,
+          "low": 123830.0,
+          "high": 418037.0
+        }
+      ],
+      "next_quarter": {
+        "start": "2027-01",
+        "guess": 801237.0,
+        "low": 361526.0,
+        "high": 1240947.0
+      }
+    },
+    "5": {
+      "branch_name": "Tambaram",
+      "test_mape": 35.7,
+      "months": [
+        {
+          "month": "2026-12",
+          "guess": 222334.0,
+          "low": 126421.0,
+          "high": 318246.0
+        },
+        {
+          "month": "2027-01",
+          "guess": 226395.0,
+          "low": 130347.0,
+          "high": 322443.0
+        },
+        {
+          "month": "2027-02",
+          "guess": 230374.0,
+          "low": 134179.0,
+          "high": 326570.0
+        },
+        {
+          "month": "2027-03",
+          "guess": 234275.0,
+          "low": 137918.0,
+          "high": 330632.0
+        }
+      ],
+      "next_quarter": {
+        "start": "2027-01",
+        "guess": 691044.0,
+        "low": 402444.0,
+        "high": 979645.0
+      }
+    },
+    "all": {
+      "branch_name": "All branches",
+      "test_mape": 16.7,
+      "months": [
+        {
+          "month": "2026-12",
+          "guess": 1606256.0,
+          "low": 1148959.0,
+          "high": 2063553.0
+        },
+        {
+          "month": "2027-01",
+          "guess": 1634063.0,
+          "low": 1173006.0,
+          "high": 2095121.0
+        },
+        {
+          "month": "2027-02",
+          "guess": 1661315.0,
+          "low": 1196526.0,
+          "high": 2126103.0
+        },
+        {
+          "month": "2027-03",
+          "guess": 1688021.0,
+          "low": 1219530.0,
+          "high": 2156512.0
+        }
+      ],
+      "next_quarter": {
+        "start": "2027-01",
+        "guess": 4983399.0,
+        "low": 3589062.0,
+        "high": 6377736.0
+      }
+    }
+  }
+}

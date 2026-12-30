@@ -8,8 +8,6 @@ There are two kinds of user. The **admin** (gym owner) sets up branches, plans, 
 
 > **Status:** all the main features are built, and the whole app runs on your computer with Docker. All names and numbers in the sample data are made up.
 
-![The assistant answers a question from the gym rules, then one from the gym's data](docs/demo.gif)
-
 ## How it fits together
 
 ```mermaid
@@ -106,25 +104,15 @@ About 5 minutes, after the steps in [Run it](#run-it). Steps 4 to 6 use the paid
 
 1. **Dashboard:** log in as the admin. See the 4 numbers, the revenue forecast, and who may leave. Pick a branch, enter a goal in the target planner, and see how to reach it.
 
-   ![Dashboard with the key numbers and the revenue forecast](docs/dashboard.png)
-
 2. **Members:** filter by branch, by risk, or by the day the plan ends.
 
-   ![Members table with filters](docs/members.png)
-
 3. **Settings:** upload `backend/samples/members.xlsx` for one branch, then `payments.xlsx` for the **same** branch. Both show the good and bad rows before you save. Some rows are wrong on purpose. The bin icon deletes a file and everything saved from it: payments first, then members.
-
-   ![Settings page with the saved files](docs/settings.png)
 
 4. **Gym rules:** also on the Settings page, upload `backend/samples/gym_rules.pdf`.
 
 5. **AI Assistant:** ask "Can I pause my membership?" and open the rule under the answer. Then ask "How many active members does Anna Nagar have?" and open "What the assistant did". A question that is not about the gym gets a polite no.
 
-   ![The assistant with the gym rule behind its answer](docs/assistant.png)
-
 6. **Campaigns:** pick a branch and click **Run AI team**. Read each message, change it if needed, and approve or reject it. The app never sends anything: send the messages yourself, then click **Mark as sent**.
-
-   ![A message written by the AI team, waiting for approval](docs/campaigns.png)
 
 7. **Manager:** log out, and log in as `manager.annanagar@gympulse.example`. You now see only Anna Nagar, and no Settings page.
 
@@ -494,7 +482,7 @@ GymPulse/
 ├── docker-compose.yml      starts the db, api and frontend containers
 ├── .env.example            sample settings; copy to .env
 ├── .github/workflows/ci.yml  runs the tests on GitHub
-├── docs/                   pictures for this README
+├── docs/                   pictures of the screens (not shown for now)
 ├── frontend/               the screens (Angular)
 │   ├── Dockerfile          builds the frontend container
 │   ├── nginx.conf          web server settings: serves the screens, sends /api calls to the API

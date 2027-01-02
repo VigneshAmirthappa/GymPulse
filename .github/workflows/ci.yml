@@ -54,3 +54,60 @@ jobs:
 
       - name: Run tests
         run: npm test -- --watch=false
+
+  # CD = Continuous Deployment: puts the new version on the live site.
+  # Only for code on main, and only when both jobs above pass
+  deploy:
+    needs: [backend, frontend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency: deploy  # one deployment at a time
+    permissions:
+      contents: read
+      id-token: write  # lets GitHub prove to Google who it is, so no password is stored here
+    env:
+      PROJECT: gympulse-demo-556186
+      REGION: asia-south1
+      # Every version gets its own name: the id of the commit
+      API_IMAGE: asia-south1-docker.pkg.dev/gympulse-demo-556186/gympulse/api:${{ github.sha }}
+      UI_IMAGE: asia-south1-docker.pkg.dev/gympulse-demo-556186/gympulse/ui:${{ github.sha }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Sign in to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/120235802790/locations/global/workloadIdentityPools/github/providers/gympulse-repo
+          service_account: gympulse-deployer@gympulse-demo-556186.iam.gserviceaccount.com
+
+      - name: Install the gcloud command
+        uses: google-github-actions/setup-gcloud@v3
+
+      # provenance=false: one plain image, without an extra info file beside it
+      - name: Build the images
+        run: |
+          docker build --provenance=false --target cloud -t "$API_IMAGE" backend
+          docker build --provenance=false -t "$UI_IMAGE" frontend
+
+      - name: Upload the images
+        run: |
+          gcloud auth configure-docker asia-south1-docker.pkg.dev --quiet
+          docker push "$API_IMAGE"
+          docker push "$UI_IMAGE"
+
+      # Changes only the two images. If the new version does not start, the old one stays live.
+      # New database tables are not made here: run alembic by hand before you merge
+      - name: Update the live site
+        run: |
+          gcloud run services update gympulse --project="$PROJECT" --region="$REGION" --quiet \
+            --container=ui --image="$UI_IMAGE" \
+            --container=api --image="$API_IMAGE"
+
+      # 302 = sent to Google sign-in, so the site is up and still locked
+      - name: Check the live site
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' https://gympulse-120235802790.asia-south1.run.app)
+          echo "The site answered $status"
+          test "$status" = 302

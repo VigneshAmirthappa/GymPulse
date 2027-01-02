@@ -66,12 +66,16 @@ describe('App', () => {
     expect(page.querySelector('mat-nav-list')).toBeNull();
   });
 
-  it('has no log out button after Google sign-in', async () => {
+  it('clears the Google sign-in when you log out on the live site', async () => {
     logInAs('manager');
-    TestBed.inject(Auth).usesGoogle.set(true);
-    const { page } = await openApp('/dashboard');
-    expect(page.querySelector('app-dashboard')).not.toBeNull();
-    expect(page.querySelector('.logout-button')).toBeNull();
+    const auth = TestBed.inject(Auth);
+    auth.usesGoogle.set(true);
+    const logoutFromLiveSite = vi.spyOn(auth, 'logoutFromLiveSite').mockImplementation(() => {});
+    const { fixture, page } = await openApp('/dashboard');
+    page.querySelector<HTMLButtonElement>('.logout-button')!.click();
+    await fixture.whenStable();
+    expect(logoutFromLiveSite).toHaveBeenCalledOnce();
+    expect(page.querySelector('app-login')).toBeNull(); // never the password page
   });
 
   it('sends you to the login page from every page when you are not logged in', async () => {

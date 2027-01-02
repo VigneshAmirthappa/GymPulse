@@ -6,6 +6,9 @@ import { LoggedInUser } from '../interfaces/auth.interface';
 
 const STORAGE_KEY = 'gympulse-user';
 
+// Google's special address: clears the sign-in for this site only
+const LIVE_SITE_LOGOUT = '/?gcp-iap-mode=CLEAR_LOGIN_COOKIE';
+
 // Handles login, logout and the current user
 @Service()
 export class Auth {
@@ -33,6 +36,11 @@ export class Auth {
   // Loads the site again, so Google can ask who you are
   signInAgain() {
     window.location.reload();
+  }
+
+  // Leaves the live site; you stay signed in to Gmail
+  logoutFromLiveSite() {
+    window.location.href = LIVE_SITE_LOGOUT;
   }
 
   async login(email: string, password: string) {

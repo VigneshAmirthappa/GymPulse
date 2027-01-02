@@ -4,10 +4,7 @@
   <h1>{{ title }}</h1>
   @if (auth.user(); as user) {
     <span class="role">{{ user.role }}</span>
-    <!-- After Google sign-in there is nothing to log out of here -->
-    @if (!auth.usesGoogle()) {
-      <button class="logout-button" matButton (click)="logout()">Log out</button>
-    }
+    <button class="logout-button" matButton (click)="logout()">Log out</button>
   }
 </mat-toolbar>
 

@@ -39,6 +39,10 @@ export class App {
   ];
 
   logout() {
+    if (this.auth.usesGoogle()) {
+      this.auth.logoutFromLiveSite();
+      return;
+    }
     this.auth.logout();
     this.router.navigateByUrl('/login');
   }

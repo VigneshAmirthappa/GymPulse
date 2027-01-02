@@ -7,6 +7,13 @@ import { ChoiceFilterSettings, Member } from '../interfaces/member.interface';
 // Order used when sorting by risk; not scored comes first
 const RISK_ORDER = { low: 1, medium: 2, high: 3 };
 
+// Dark enough to read on white
+const RISK_COLORS: Record<string, string> = {
+  low: '#1b6e33',
+  medium: '#8a5300',
+  high: 'var(--mat-sys-error)',
+};
+
 function riskNumber(risk: Member['churn_risk']) {
   return risk ? RISK_ORDER[risk] : 0;
 }
@@ -14,6 +21,14 @@ function riskNumber(risk: Member['churn_risk']) {
 // "high" is shown as "High"
 function capitalize(text: string) {
   return text[0].toUpperCase() + text.slice(1);
+}
+
+// People who left go to the end; the rest keeps its order
+export function activeFirst(rows: Member[]) {
+  const today = formatDate(new Date(), 'yyyy-MM-dd', 'en-IN');
+  const active = rows.filter((member) => member.expiry_date >= today);
+  const ended = rows.filter((member) => member.expiry_date < today);
+  return [...active, ...ended];
 }
 
 // Every different risk in the rows, highest first
@@ -71,7 +86,7 @@ export function memberColumns(
     valueFormatter: ({ value }) => (value ? capitalize(value) : '–'),
     // Sort by how high the risk is, not by the alphabet
     comparator: (a, b) => riskNumber(a ?? null) - riskNumber(b ?? null),
-    cellStyle: ({ value }) => (value === 'high' ? { color: 'var(--mat-sys-error)' } : null),
+    cellStyle: ({ value }) => (value ? { color: RISK_COLORS[value], fontWeight: 500 } : null),
   };
 
   const planEnds: ColDef<Member, string> = {

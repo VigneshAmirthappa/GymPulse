@@ -32,6 +32,14 @@ export class AiAssistant {
   liveSteps = signal<string[]>([]); // what the assistant did so far, while waiting
   error = signal('');
 
+  // Shown before the first question; a click asks it
+  examples = [
+    'Can I freeze my membership while I travel?',
+    'How many active members do we have?',
+    'Which members are likely to leave?',
+    'What revenue do you expect next quarter?',
+  ];
+
   // What the user types
   question = signal({ message: '' });
 
@@ -44,6 +52,11 @@ export class AiAssistant {
     },
     { submission: { action: () => this.send() } },
   );
+
+  askExample(text: string) {
+    this.question.set({ message: text });
+    this.send();
+  }
 
   private async send() {
     const text = this.question().message.trim();

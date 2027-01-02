@@ -64,7 +64,7 @@ describe('Members', () => {
 
   it('shows the admin every branch, with branch names', async () => {
     openAs('admin');
-    backend.expectOne('/api/members?limit=500&offset=0').flush([asha, ravi]);
+    backend.expectOne('/api/members?sort=churn_score&limit=500&offset=0').flush([asha, ravi]);
     await fixture.whenStable();
     expect(headings()).toEqual(['Name', 'Branch', 'Risk', 'Plan ends']);
     expect(rows()).toEqual([
@@ -73,9 +73,19 @@ describe('Members', () => {
     ]);
   });
 
+  it('puts people who left at the end', async () => {
+    openAs('manager');
+    const active = { ...asha, id: 9, full_name: 'Latha', expiry_date: '2999-01-31' };
+    backend
+      .expectOne('/api/members?branch_id=2&sort=churn_score&limit=500&offset=0')
+      .flush([asha, active]);
+    await fixture.whenStable();
+    expect(rows().map((row) => row[0])).toEqual(['Latha', 'Asha']);
+  });
+
   it('has every filter icon beside its heading, and a hint in the name box', async () => {
     openAs('admin');
-    backend.expectOne('/api/members?limit=500&offset=0').flush([asha]);
+    backend.expectOne('/api/members?sort=churn_score&limit=500&offset=0').flush([asha]);
     await fixture.whenStable();
     expect(page.querySelectorAll('.ag-header-cell-filter-button').length).toBe(4);
     expect(page.querySelectorAll('.ag-floating-filter-button:not(.ag-hidden)').length).toBe(0);
@@ -85,10 +95,12 @@ describe('Members', () => {
   it('loads every page of members', async () => {
     openAs('manager');
     const fullPage = Array.from({ length: 500 }, (_, id) => ({ ...asha, id }));
-    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush(fullPage);
+    backend
+      .expectOne('/api/members?branch_id=2&sort=churn_score&limit=500&offset=0')
+      .flush(fullPage);
     await vi.waitFor(() =>
       backend
-        .expectOne('/api/members?branch_id=2&limit=500&offset=500')
+        .expectOne('/api/members?branch_id=2&sort=churn_score&limit=500&offset=500')
         .flush([{ ...ravi, id: 500 }]),
     );
     await fixture.whenStable();
@@ -99,7 +111,9 @@ describe('Members', () => {
   it('filters by risk with a dropdown of the risks in the table', async () => {
     openAs('manager');
     const low = { ...asha, id: 9, full_name: 'Latha', churn_risk: 'low' };
-    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([low, asha, ravi]);
+    backend
+      .expectOne('/api/members?branch_id=2&sort=churn_score&limit=500&offset=0')
+      .flush([low, asha, ravi]);
     await fixture.whenStable();
     expect(riskChoices()).toEqual(['Any risk', 'High', 'Low', 'Not scored']);
 
@@ -115,7 +129,7 @@ describe('Members', () => {
   it('filters by branch with a dropdown of the branches in the table', async () => {
     openAs('admin');
     const tara = { ...asha, id: 9, branch_id: 1, branch_name: 'Tambaram', full_name: 'Tara' };
-    backend.expectOne('/api/members?limit=500&offset=0').flush([asha, tara]);
+    backend.expectOne('/api/members?sort=churn_score&limit=500&offset=0').flush([asha, tara]);
     await fixture.whenStable();
 
     const filter = page.querySelector<HTMLSelectElement>('select[aria-label="Filter by branch"]')!;
@@ -132,7 +146,7 @@ describe('Members', () => {
     const low = { ...asha, id: 9, full_name: 'Latha', churn_risk: 'low' };
     const medium = { ...asha, id: 10, full_name: 'Mani', churn_risk: 'medium' };
     backend
-      .expectOne('/api/members?branch_id=2&limit=500&offset=0')
+      .expectOne('/api/members?branch_id=2&sort=churn_score&limit=500&offset=0')
       .flush([medium, asha, ravi, low]);
     await fixture.whenStable();
 
@@ -144,7 +158,7 @@ describe('Members', () => {
 
   it('shows a manager only their own branch, without the Branch column', async () => {
     openAs('manager');
-    backend.expectOne('/api/members?branch_id=2&limit=500&offset=0').flush([asha]);
+    backend.expectOne('/api/members?branch_id=2&sort=churn_score&limit=500&offset=0').flush([asha]);
     await fixture.whenStable();
     expect(headings()).toEqual(['Name', 'Risk', 'Plan ends']);
     expect(rows()).toEqual([['Asha', 'High', '30 Dec 2026']]);
@@ -154,14 +168,14 @@ describe('Members', () => {
   it('shows an error, and can try again', async () => {
     openAs('admin');
     backend
-      .expectOne('/api/members?limit=500&offset=0')
+      .expectOne('/api/members?sort=churn_score&limit=500&offset=0')
       .flush('', { status: 500, statusText: 'Error' });
     await fixture.whenStable();
     expect(page.textContent).toContain('Could not load the members');
 
     page.querySelector<HTMLElement>('app-member-list button')!.click();
     fixture.detectChanges();
-    backend.expectOne('/api/members?limit=500&offset=0').flush([asha]);
+    backend.expectOne('/api/members?sort=churn_score&limit=500&offset=0').flush([asha]);
     await fixture.whenStable();
     expect(page.textContent).toContain('Asha');
   });

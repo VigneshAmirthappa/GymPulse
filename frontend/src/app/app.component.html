@@ -1,5 +1,16 @@
 <!-- Top bar -->
 <mat-toolbar class="top-bar-container">
+  @if (isPhone() && auth.user()) {
+    <button
+      class="menu-button"
+      matIconButton
+      aria-label="Menu"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      <mat-icon>menu</mat-icon>
+    </button>
+  }
   <mat-icon>fitness_center</mat-icon>
   <h1>{{ title }}</h1>
   @if (auth.user(); as user) {
@@ -11,7 +22,13 @@
 <mat-sidenav-container class="layout-container">
   <!-- Side menu, only after login -->
   @if (auth.user(); as user) {
-    <mat-sidenav class="side-menu-sub-container" mode="side" opened>
+    <!-- Laptop: always open beside the page. Phone: slides over the page -->
+    <mat-sidenav
+      class="side-menu-sub-container"
+      [mode]="isPhone() ? 'over' : 'side'"
+      [opened]="!isPhone() || menuOpen()"
+      (closedStart)="menuOpen.set(false)"
+    >
       <mat-nav-list>
         @for (item of menuItems; track item.name) {
           @if (!item.adminOnly || user.role === 'admin') {
@@ -22,6 +39,7 @@
               routerLinkActive
               #link="routerLinkActive"
               [activated]="link.isActive"
+              (click)="menuOpen.set(false)"
             >
               <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
               <span matListItemTitle>{{ item.name }}</span>

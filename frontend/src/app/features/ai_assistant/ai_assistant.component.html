@@ -52,6 +52,17 @@
     <p class="error" role="alert">{{ error() }}</p>
   }
 
+  <!-- Only before the first question -->
+  @if (messages().length === 0) {
+    <div class="examples-sub-container">
+      @for (example of examples; track example) {
+        <button matButton="outlined" type="button" (click)="askExample(example)">
+          {{ example }}
+        </button>
+      }
+    </div>
+  }
+
   <form class="form-sub-container" [formRoot]="chatForm">
     <mat-form-field class="question-box" subscriptSizing="dynamic">
       <mat-label>Your question</mat-label>

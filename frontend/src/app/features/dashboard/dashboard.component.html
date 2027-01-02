@@ -2,6 +2,10 @@
   <h2 class="title">{{ branch().name }}</h2>
   <app-branch-picker (picked)="branch.set($event)" />
 </div>
+<p class="intro">
+  GymPulse helps a gym chain keep its members and plan its revenue, with an AI assistant and AI
+  predictions. This is a demo: all names and numbers are made up.
+</p>
 
 <app-key-numbers [branchId]="branch().id" />
 <app-revenue-forecast [branchId]="branch().id" />

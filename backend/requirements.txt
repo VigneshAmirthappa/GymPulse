@@ -12,8 +12,8 @@ psycopg[binary]==3.2.3
 alembic==1.14.0
 # Hashes passwords so they are never stored as plain text
 bcrypt==4.2.1
-# Creates and checks login tokens (JWT)
-PyJWT==2.10.1
+# Creates and checks login tokens (JWT). [crypto] is needed to check the signature of Google sign-in
+PyJWT[crypto]==2.10.1
 
 # Member import (issue #7): read Excel, PDF and Word files, and receive uploads
 # Reads uploaded files into tables that are easy to work with

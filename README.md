@@ -132,6 +132,8 @@ The admin sees every branch and can pick one with `?branch_id=`. A manager only 
 
 Set your own `JWT_SECRET` in `.env` (at least 32 random characters). It signs every token, so anyone who knows it could fake a login.
 
+**On the live site** there is no password. Google's sign-in page (Identity-Aware Proxy) stands in front of the app, and the API checks its signed note on every request. The owner's Google account becomes the admin; every other visitor becomes the manager of one demo branch, Anna Nagar. This is off unless `IAP_AUDIENCE` is set, so nothing changes on your own computer.
+
 ## Set up the gym (admin)
 
 The admin configures branches, membership plans and PT packages. Any logged-in user can read the lists; only the admin can change them (managers get **403**).

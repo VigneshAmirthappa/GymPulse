@@ -6,7 +6,9 @@ GymPulse is an AI-powered CRM and forecasting tool for a multi-branch gym. It sh
 
 There are two kinds of user. The **admin** (gym owner) sets up branches, plans, member files and gym rules, and sees all branches. A **branch manager** sees only their own branch.
 
-> **Status:** all the main features are built, and the whole app runs on your computer with Docker. All names and numbers in the sample data are made up.
+> **Status:** all the main features are built. The app runs on Google Cloud, and on your own computer with Docker. All names and numbers in the sample data are made up.
+
+![Dashboard with the key numbers and the revenue forecast](docs/dashboard.png)
 
 ## How it fits together
 
@@ -32,6 +34,23 @@ flowchart LR
 
 The AI never reads the database directly. It asks the MCP server, which checks the login and the branch every time. Messages written by the AI team are only drafts: a person approves them.
 
+### On Google Cloud
+
+```mermaid
+flowchart LR
+    visitor([Visitor]) --> iap[Google sign-in<br/>Identity-Aware Proxy]
+    iap --> ui
+    subgraph run [Cloud Run: one service]
+        ui[Screens<br/>nginx + Angular] --> api[API<br/>FastAPI + AI agents]
+    end
+    api --> sql[(Cloud SQL<br/>PostgreSQL)]
+    secrets[Secret Manager] -.->|passwords and keys| api
+    api -.-> openai[OpenAI]
+    github[GitHub Actions] -.->|new version| run
+```
+
+Cloud Run switches off when nobody uses the app, which keeps the cost low. The first visit after a quiet time takes a little longer.
+
 ## Tech stack
 
 | Layer | Technology |
@@ -43,8 +62,9 @@ The AI never reads the database directly. It asks the MCP server, which checks t
 | AI assistant | LangChain, LangGraph, MCP |
 | AI team that writes messages | Agno |
 | Safety and checking the AI | Guardrails AI, LangSmith |
-| Runs in | Docker Compose |
-| Tests | pytest, Vitest, GitHub Actions |
+| Runs on | Google Cloud Run, Cloud SQL, Secret Manager, Identity-Aware Proxy; Docker Compose on your computer |
+| Tests | pytest, Vitest |
+| Automatic tests and deployment | GitHub Actions, Workload Identity Federation (no stored keys) |
 
 ## Run it
 
@@ -106,13 +126,19 @@ About 5 minutes, after the steps in [Run it](#run-it). Steps 4 to 6 use the paid
 
 2. **Members:** filter by branch, by risk, or by the day the plan ends.
 
+   ![Members table, highest risk of leaving first](docs/members.png)
+
 3. **Settings:** upload `backend/samples/members.xlsx` for one branch, then `payments.xlsx` for the **same** branch. Both show the good and bad rows before you save. Some rows are wrong on purpose. The bin icon deletes a file and everything saved from it: payments first, then members.
 
 4. **Gym rules:** also on the Settings page, upload `backend/samples/gym_rules.pdf`.
 
 5. **AI Assistant:** ask "Can I pause my membership?" and open the rule under the answer. Then ask "How many active members does Anna Nagar have?" and open "What the assistant did". A question that is not about the gym gets a polite no.
 
+   ![The assistant shows the gym rule behind its answer](docs/assistant.png)
+
 6. **Campaigns:** pick a branch and click **Run AI team**. Read each message, change it if needed, and approve or reject it. The app never sends anything: send the messages yourself, then click **Mark as sent**.
+
+   ![A message written by the AI team, waiting for approval](docs/campaigns.png)
 
 7. **Manager:** log out, and log in as `manager.annanagar@gympulse.example`. You now see only Anna Nagar, and no Settings page.
 
@@ -494,7 +520,7 @@ GymPulse/
 ├── docker-compose.yml      starts the db, api and frontend containers
 ├── .env.example            sample settings; copy to .env
 ├── .github/workflows/ci.yml  runs the tests on GitHub, then updates the live site
-├── docs/                   pictures of the screens (not shown for now)
+├── docs/                   pictures for this README
 ├── frontend/               the screens (Angular)
 │   ├── Dockerfile          builds the frontend container
 │   ├── nginx.conf          web server settings: serves the screens, sends /api calls to the API

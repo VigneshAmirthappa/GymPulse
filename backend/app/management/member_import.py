@@ -21,7 +21,7 @@ matched loosely ("Name", "Full Name" and "full_name" all work):
 A row is bad if a phone or email is already used by a member of that branch,
 or appears earlier in the same file. Bad rows are reported, never saved.
 
-Who: the admin for any branch; a manager for their own branch only.
+Who: only the admin, for any branch.
 """
 
 import io
@@ -33,13 +33,14 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth.auth import allowed_branch_id, get_current_user
+from app.auth.auth import require_admin
 from app.connection.database import get_session
-from app.helpers.models import Branch, Member, Plan, Upload, User
+from app.helpers.models import Branch, Member, Plan, Upload
 from app.management.dashboard import get_today
 from app.ml.churn import score_new_members
 
-router = APIRouter(prefix="/members/import", tags=["members"])
+# require_admin: managers get 403 on every address below
+router = APIRouter(prefix="/members/import", tags=["members"], dependencies=[Depends(require_admin)])
 
 MAX_FILE_BYTES = 5 * 1024 * 1024  # 5 MB
 MAX_ROWS = 5000
@@ -320,8 +321,7 @@ def check_file(session: Session, branch_id: int, file_name: str, data: bytes):
 # --- The two endpoints -------------------------------------------------------------
 
 
-def branch_for_import(user: User, requested: int | None, session: Session) -> int:
-    branch_id = allowed_branch_id(user, requested)  # managers: own branch only, else 403
+def branch_for_import(branch_id: int | None, session: Session) -> int:
     if branch_id is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Pick the branch to import into")
     if session.get(Branch, branch_id) is None:
@@ -342,12 +342,11 @@ def read_upload(file: UploadFile) -> bytes:
 @router.post("/preview", response_model=Preview)
 def preview_import(
     file: UploadFile = File(..., description="An .xlsx, .pdf or .docx file with one members table"),
-    branch_id: int | None = Form(None, description="Admin: the branch to import into. Managers: leave empty"),
-    user: User = Depends(get_current_user),
+    branch_id: int | None = Form(None, description="The branch to import into"),
     session: Session = Depends(get_session),
 ) -> Preview:
     """Check the file and show the good and bad rows. Nothing is saved."""
-    branch = branch_for_import(user, branch_id, session)
+    branch = branch_for_import(branch_id, session)
     name = file.filename or ""
     good, bad, ignored = check_file(session, branch, name, read_upload(file))
     return Preview(
@@ -365,13 +364,12 @@ def preview_import(
 @router.post("", response_model=Saved, status_code=status.HTTP_201_CREATED)
 def save_import(
     file: UploadFile = File(..., description="The same file you previewed"),
-    branch_id: int | None = Form(None, description="Admin: the branch to import into. Managers: leave empty"),
-    user: User = Depends(get_current_user),
+    branch_id: int | None = Form(None, description="The branch to import into"),
     session: Session = Depends(get_session),
     today: date = Depends(get_today),
 ) -> Saved:
     """Check the file again, save only the good rows, and give them a churn risk."""
-    branch = branch_for_import(user, branch_id, session)
+    branch = branch_for_import(branch_id, session)
     name = file.filename or ""
     good, bad, _ = check_file(session, branch, name, read_upload(file))
     plan_ids = {p.name: p.id for p in session.scalars(select(Plan))}

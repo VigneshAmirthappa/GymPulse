@@ -317,10 +317,14 @@ def test_branches_are_kept_apart(client):
     data = excel([ASHA, "", "10/12/2026", 2000, "Membership", "Monthly"])
     assert upload(client, data, branch_id=None).status_code == 422  # the admin must pick a branch
     assert upload(client, data, branch_id=2).json()["bad_count"] == 1  # Asha is not in branch 2
+
+
+def test_a_manager_cannot_import(client, engine):
+    data = excel([ASHA, "", "10/12/2026", 2000, "Membership", "Monthly"])
     login_as("manager", branch_id=1)
-    assert upload(client, data, branch_id=None).json()["good_count"] == 1
     for save in (False, True):
-        assert upload(client, data, branch_id=2, save=save).status_code == 403
+        assert upload(client, data, branch_id=1, save=save).status_code == 403
+    assert payments_in(engine) == []
 
 
 def test_login_needed(client):

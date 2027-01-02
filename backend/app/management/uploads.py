@@ -5,7 +5,7 @@
 
 The gym rules PDF has its own addresses: see app/rag/rules.py.
 
-Who: the admin for any branch; a manager for their own branch only.
+Who: only the admin, for any branch.
 """
 
 from datetime import date, datetime
@@ -16,14 +16,15 @@ from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.auth.auth import allowed_branch_id, get_current_user
+from app.auth.auth import require_admin
 from app.connection.database import get_session
-from app.helpers.models import Branch, Campaign, CampaignDraft, Member, Payment, Upload, User
+from app.helpers.models import Branch, Campaign, CampaignDraft, Member, Payment, Upload
 from app.management.dashboard import get_today
 from app.management.payment_import import remove_payments
 from app.ml.retrain import learn_from_payments
 
-router = APIRouter(prefix="/uploads", tags=["uploads"])
+# require_admin: managers get 403 on every address below
+router = APIRouter(prefix="/uploads", tags=["uploads"], dependencies=[Depends(require_admin)])
 
 
 class UploadOut(BaseModel):
@@ -65,14 +66,10 @@ def remove_members(upload: Upload, session: Session) -> None:
 @router.get("", response_model=list[UploadOut])
 def list_uploads(
     kind: Literal["members", "payments"],
-    user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """The saved files, newest first. A manager sees only those of their own branch."""
+    """The saved files, newest first."""
     uploads = select(Upload).where(Upload.kind == kind).order_by(Upload.id.desc())
-    branch_id = allowed_branch_id(user, None)
-    if branch_id is not None:
-        uploads = uploads.where(Upload.branch_id == branch_id)
     return session.scalars(uploads).all()
 
 
@@ -80,14 +77,12 @@ def list_uploads(
 def delete_upload(
     upload_id: int,
     background: BackgroundTasks,
-    user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
     today: date = Depends(get_today),
 ) -> None:
     """Delete a file and everything that was saved from it. This cannot be undone."""
     branch_id = session.scalar(select(Upload.branch_id).where(Upload.id == upload_id))
     if branch_id is not None:
-        allowed_branch_id(user, branch_id)  # managers: own branch only, else 403
         # Lock the branch, so nobody uploads payments to it, or deletes this file too, at the same time
         session.execute(select(Branch.id).where(Branch.id == branch_id).with_for_update())
     upload = session.get(Upload, upload_id)

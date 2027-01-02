@@ -185,16 +185,13 @@ def test_importing_the_same_file_twice_saves_nothing_the_second_time(client, adm
 # --- Who may import ---------------------------------------------------------------------
 
 
-def test_manager_imports_into_their_own_branch(client, manager):
-    response = upload(client, manager, "members.xlsx", sample("members.xlsx"))
-    assert response.status_code == 200
-    assert response.json()["branch_id"] == ANNA_NAGAR
-
-
-def test_manager_cannot_import_into_another_branch(client, manager):
-    for save in (False, True):
-        response = upload(client, manager, "members.xlsx", sample("members.xlsx"), T_NAGAR, save=save)
-        assert response.status_code == 403
+def test_a_manager_cannot_import(client, manager, engine):
+    before = members_in(engine, ANNA_NAGAR)
+    for branch_id in (ANNA_NAGAR, T_NAGAR):  # also not into their own branch
+        for save in (False, True):
+            response = upload(client, manager, "members.xlsx", sample("members.xlsx"), branch_id, save=save)
+            assert response.status_code == 403
+    assert members_in(engine, ANNA_NAGAR) == before
 
 
 def test_admin_must_pick_a_branch(client, admin):

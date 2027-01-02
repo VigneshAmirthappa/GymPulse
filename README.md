@@ -169,7 +169,7 @@ On the screens: the admin's **Settings** page. Upload an Excel (`.xlsx`), PDF or
 1. `POST /members/import/preview` checks every row and shows the good rows and the bad rows with what is wrong. **Nothing is saved.**
 2. `POST /members/import` with the same file checks it again and saves **only the good rows**.
 
-The admin picks the branch (`branch_id`); a manager always imports into their own branch (another branch gives **403**).
+Only the admin can import, and picks the branch (`branch_id`). A manager gets **403**.
 
 | Column | Needed? | Rule |
 |---|---|---|
@@ -207,7 +207,7 @@ Try it with `backend/samples/payments.xlsx` (6 good rows, 3 bad rows) after impo
 
 ## Saved files
 
-The **Settings** page lists every saved file of members and payments, each with a **Delete** button. In the API: `GET /uploads?kind=members` (or `payments`) and `DELETE /uploads/{id}`. A manager only reaches the files of their own branch. The file itself is not kept, only its name and the rows saved from it.
+The **Settings** page lists every saved file of members and payments, each with a **Delete** button. In the API: `GET /uploads?kind=members` (or `payments`) and `DELETE /uploads/{id}`. Only the admin can see or delete them; a manager gets **403**. The file itself is not kept, only its name and the rows saved from it.
 
 - **Deleting a payments file** deletes its payments and puts the expiry date, plan and PT of its members back. Payments files uploaded later still count. The predictions then learn again in the background.
 - **Deleting a members file** deletes its members and the AI messages written for them. If those members have payments, you get **409**: delete the payments file first.

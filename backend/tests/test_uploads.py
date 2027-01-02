@@ -135,15 +135,18 @@ def test_the_messages_of_deleted_members_go_too(client, engine):
         assert session.scalars(select(CampaignDraft.member_id)).all() == [1]
 
 
-def test_a_manager_only_reaches_their_own_branch(client, engine):
+def test_a_manager_cannot_see_or_delete_files(client, engine):
     save_payments(client, MONTHLY)
     upload_id = files(client, "payments")[0]["id"]
-    login_as("manager", branch_id=2)
-    assert files(client, "payments") == []
+    login_as("manager", branch_id=1)  # also not in their own branch
+    assert client.get("/uploads", params={"kind": "payments"}).status_code == 403
     assert client.delete(f"/uploads/{upload_id}").status_code == 403
     assert len(payments_in(engine)) == 1
-    login_as("manager", branch_id=1)
-    assert len(files(client, "payments")) == 1
+
+
+def test_a_file_can_be_deleted_only_once(client):
+    save_payments(client, MONTHLY)
+    upload_id = files(client, "payments")[0]["id"]
     assert client.delete(f"/uploads/{upload_id}").status_code == 204
     assert client.delete(f"/uploads/{upload_id}").status_code == 404
 

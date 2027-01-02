@@ -18,15 +18,16 @@ from pydantic import BaseModel
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.auth.auth import get_current_user
+from app.auth.auth import require_admin
 from app.connection.database import get_session
 from app.helpers.dates import add_months
-from app.helpers.models import Branch, Member, Payment, Plan, PTPackage, Upload, User
+from app.helpers.models import Branch, Member, Payment, Plan, PTPackage, Upload
 from app.management.dashboard import get_today
 from app.management.member_import import BadRow, branch_for_import, read_rows, read_upload, text, to_date, to_phone
 from app.ml.retrain import learn_from_payments
 
-router = APIRouter(prefix="/payments/import", tags=["payments"])
+# require_admin: managers get 403 on every address below
+router = APIRouter(prefix="/payments/import", tags=["payments"], dependencies=[Depends(require_admin)])
 
 # Our columns, and the header names people may use for them
 COLUMNS = {
@@ -294,13 +295,12 @@ def remove_payments(upload: Upload, session: Session, today: date) -> None:
 
 def import_file(
     file: UploadFile = File(..., description="An .xlsx, .pdf or .docx file with one payments table"),
-    branch_id: int | None = Form(None, description="Admin: the branch to import into. Managers: leave empty"),
-    user: User = Depends(get_current_user),
+    branch_id: int | None = Form(None, description="The branch to import into"),
     session: Session = Depends(get_session),
     today: date = Depends(get_today),
 ) -> ImportResult:
     """All the steps. Nothing is kept until an endpoint below calls session.commit()."""
-    branch = branch_for_import(user, branch_id, session)
+    branch = branch_for_import(branch_id, session)
     # Lock the branch until we finish, so clicking Save twice cannot store a payment twice
     session.execute(select(Branch.id).where(Branch.id == branch).with_for_update())
 

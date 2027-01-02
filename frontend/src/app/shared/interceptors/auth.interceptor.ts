@@ -16,15 +16,20 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     return next(request);
   }
 
-  // Requests cannot be changed, so send a copy with the token
-  const requestWithToken = request.clone({
-    setHeaders: { Authorization: `Bearer ${user.access_token}` },
-  });
+  // Google needs no token; this header makes it answer 401 when the sign-in has expired
+  const headers: Record<string, string> = auth.usesGoogle()
+    ? { 'X-Requested-With': 'XMLHttpRequest' }
+    : { Authorization: `Bearer ${user.access_token}` };
 
-  return next(requestWithToken).pipe(
+  // Requests cannot be changed, so send a copy with the header
+  const requestWithHeader = request.clone({ setHeaders: headers });
+
+  return next(requestWithHeader).pipe(
     catchError((error: HttpErrorResponse) => {
-      // 401: the token is no longer valid
-      if (error.status === 401) {
+      // 401: the login is no longer valid
+      if (error.status === 401 && auth.usesGoogle()) {
+        auth.signInAgain();
+      } else if (error.status === 401) {
         auth.logout();
         router.navigateByUrl('/login');
       }

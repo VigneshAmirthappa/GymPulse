@@ -59,6 +59,22 @@ describe('authInterceptor', () => {
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/login'));
   });
 
+  it('sends no token after Google sign-in', () => {
+    auth.user.set({ access_token: '', role: 'manager', branch_id: 1 });
+    auth.usesGoogle.set(true);
+    const sent = send('/api/members');
+    expect(sent.request.headers.has('Authorization')).toBe(false);
+    expect(sent.request.headers.get('X-Requested-With')).toBe('XMLHttpRequest');
+  });
+
+  it('loads the site again when the Google sign-in has expired', () => {
+    auth.user.set({ access_token: '', role: 'manager', branch_id: 1 });
+    auth.usesGoogle.set(true);
+    const signInAgain = vi.spyOn(auth, 'signInAgain').mockImplementation(() => {});
+    send('/api/members').flush('', { status: 401, statusText: 'Unauthorized' });
+    expect(signInAgain).toHaveBeenCalledOnce();
+  });
+
   it('keeps you logged in after other errors', () => {
     logIn();
     send('/api/members').flush('', { status: 403, statusText: 'Forbidden' });

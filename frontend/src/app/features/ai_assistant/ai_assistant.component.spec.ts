@@ -38,7 +38,7 @@ describe('AiAssistant', () => {
     backend = TestBed.inject(HttpTestingController);
     fixture.detectChanges(); // show the page
     box = page.querySelector('input')!;
-    sendButton = page.querySelector('button')!;
+    sendButton = page.querySelector('button[type=submit]')!;
   });
 
   function type(text: string) {
@@ -64,6 +64,17 @@ describe('AiAssistant', () => {
     type('Hello');
     expect(sendButton.disabled).toBe(false);
     expect(box.maxLength).toBe(500);
+  });
+
+  it('asks an example question with one click', () => {
+    const examples = page.querySelectorAll<HTMLButtonElement>('.examples-sub-container button');
+    expect(examples.length).toBe(4);
+    examples[0].click();
+    fixture.detectChanges();
+    const question = 'Can I freeze my membership while I travel?';
+    expect(backend.expectOne(CHAT_URL).request.body).toEqual({ message: question });
+    expect(shownMessages()).toEqual([question]);
+    expect(page.querySelector('.examples-sub-container')).toBeNull(); // the chat has started
   });
 
   it('shows the question at once, then the answer', async () => {

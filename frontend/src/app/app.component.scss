@@ -13,9 +13,11 @@
 
   .role {
     margin-left: auto; // pushes the role and the button to the right
+    font: var(--mat-sys-title-medium);
     text-transform: capitalize;
   }
 
+  .menu-button,
   .logout-button {
     color: inherit;
   }
@@ -31,5 +33,10 @@
   .page-sub-container {
     box-sizing: border-box;
     padding: 24px;
+
+    // More room for the page on a phone
+    @media (max-width: 768px) {
+      padding: 16px;
+    }
   }
 }

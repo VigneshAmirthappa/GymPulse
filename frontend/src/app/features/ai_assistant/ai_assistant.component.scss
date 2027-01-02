@@ -3,13 +3,16 @@
 }
 
 .card-container {
+  box-sizing: border-box;
+  height: calc(55vh + 104px); // 104px: the question box and the space around it
   padding: 16px;
 
   // The reversed direction keeps the newest message in view
   .scroll-sub-container {
     display: flex;
     flex-direction: column-reverse;
-    height: 55vh;
+    flex: 1; // all the space that is left
+    min-height: 0; // lets a long conversation scroll
     overflow-y: auto;
 
     .messages-sub-container {
@@ -104,6 +107,14 @@
   .error {
     margin: 16px 0 0;
     color: var(--mat-sys-error);
+  }
+
+  // Example questions, above the question box
+  .examples-sub-container {
+    display: flex;
+    flex-wrap: wrap; // on a small screen they go below each other
+    gap: 8px;
+    margin-top: 16px;
   }
 
   .form-sub-container {

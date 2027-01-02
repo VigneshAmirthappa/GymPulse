@@ -12,6 +12,11 @@
   }
 }
 
+.intro {
+  margin: 0 0 16px;
+  color: var(--mat-sys-on-surface-variant);
+}
+
 // Two tables side by side, or below each other on a small screen
 .tables-container {
   display: grid;

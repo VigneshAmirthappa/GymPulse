@@ -16,6 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_ENDPOINTS } from '../../../shared/constants/api_endpoints.constant';
 import { Member } from '../../../shared/interfaces/member.interface';
 import {
+  activeFirst,
   differentBranches,
   differentRisks,
   memberColumns,
@@ -68,7 +69,7 @@ export class MemberList {
   });
 
   // Empty until the members are loaded
-  rows = computed(() => (this.members.hasValue() ? this.members.value() : []));
+  rows = computed(() => (this.members.hasValue() ? activeFirst(this.members.value()) : []));
 
   // Choices of the dropdowns under Branch and Risk
   branches = computed(() => differentBranches(this.rows()));
@@ -82,7 +83,9 @@ export class MemberList {
     const everyone: Member[] = [];
     // Stops early when the page is closed
     while (!abortSignal.aborted) {
-      const params = { ...branch, limit: PAGE_SIZE, offset: everyone.length };
+      // churn_score: most likely to leave first
+      const pageParams = { sort: 'churn_score', limit: PAGE_SIZE, offset: everyone.length };
+      const params = { ...branch, ...pageParams };
       const httpRequest = this.http.get<Member[]>(API_ENDPOINTS.members, { params });
       const page = await firstValueFrom(httpRequest);
       everyone.push(...page);

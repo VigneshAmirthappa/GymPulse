@@ -1,7 +1,8 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { throwError } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { App } from './app.component';
 import { routes } from './app.routes';
 import { Auth } from './shared/services/auth.service';
@@ -64,6 +65,25 @@ describe('App', () => {
     await fixture.whenStable();
     expect(page.querySelector('app-login')).not.toBeNull();
     expect(page.querySelector('mat-nav-list')).toBeNull();
+  });
+
+  it('opens the menu with a button on a phone, and closes it after a click', async () => {
+    TestBed.overrideProvider(BreakpointObserver, {
+      useValue: { observe: () => of({ matches: true }) }, // a small screen
+    });
+    logInAs('manager');
+    const { fixture, page } = await openApp('/dashboard');
+    const menu = page.querySelector('mat-sidenav')!;
+    expect(menu.classList).not.toContain('mat-drawer-opened');
+
+    page.querySelector<HTMLButtonElement>('.menu-button')!.click();
+    await fixture.whenStable();
+    expect(menu.classList).toContain('mat-drawer-opened');
+
+    page.querySelectorAll<HTMLAnchorElement>('mat-nav-list a')[1].click(); // Members
+    await fixture.whenStable();
+    expect(page.querySelector('app-members')).not.toBeNull();
+    expect(page.querySelector('.menu-button')!.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('clears the Google sign-in when you log out on the live site', async () => {

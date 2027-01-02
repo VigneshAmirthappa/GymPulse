@@ -477,13 +477,23 @@ npm test -- --watch=false
 
 GitHub Actions runs both on every push. The badge at the top shows the latest result.
 
+## Automatic deployment
+
+When new code reaches `main` and all tests pass, GitHub Actions also updates the live site on Google Cloud Run:
+
+1. It signs in to Google Cloud. No password or key is stored in GitHub.
+2. It builds the two images (screens and API) and uploads them.
+3. It switches the live site to the new images. If the new version does not start, the old one stays live.
+
+New database tables are not made automatically. Run `alembic upgrade head` by hand before you merge.
+
 ## Project layout
 
 ```
 GymPulse/
 ├── docker-compose.yml      starts the db, api and frontend containers
 ├── .env.example            sample settings; copy to .env
-├── .github/workflows/ci.yml  runs the tests on GitHub
+├── .github/workflows/ci.yml  runs the tests on GitHub, then updates the live site
 ├── docs/                   pictures of the screens (not shown for now)
 ├── frontend/               the screens (Angular)
 │   ├── Dockerfile          builds the frontend container

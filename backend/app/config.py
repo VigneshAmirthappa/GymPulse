@@ -15,6 +15,15 @@ class Settings(BaseSettings):
     # How long a login lasts before you must log in again: 8 hours (one work shift).
     access_token_minutes: int = 8 * 60
 
+    # Google sign-in, only for the live site (see app/auth/google.py). Empty = off: log in with a password.
+    # Looks like /projects/PROJECT_NUMBER/locations/REGION/services/SERVICE_NAME
+    iap_audience: str = ""
+    # The Google email of the owner. Set it on Google Cloud, never here: this code is public.
+    owner_email: str = ""
+    # The GymPulse accounts that the owner and all other visitors use
+    admin_account: str = "admin@gympulse.example"
+    visitor_account: str = "manager.annanagar@gympulse.example"
+
     # Where the trained churn model is saved (a joblib file). In Docker this
     # folder is a volume, so the model survives rebuilds.
     churn_model_path: str = "ml_models/churn_model.joblib"

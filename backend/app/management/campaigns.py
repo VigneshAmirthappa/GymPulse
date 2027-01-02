@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.auth.auth import allowed_branch_id, bearer, get_current_user
+from app.auth.auth import allowed_branch_id, get_current_user, get_login
 from app.connection.database import get_session
 from app.guards.output_guard import hide_contacts
 from app.helpers.models import Branch, Campaign, CampaignDraft, User
@@ -140,7 +140,7 @@ def delete_older_unsent(new_campaign_id: int, session: Session) -> None:
 async def run_team(
     body: TeamRequest,
     user: User = Depends(get_current_user),
-    login: HTTPAuthorizationCredentials = Depends(bearer),
+    login: HTTPAuthorizationCredentials = Depends(get_login),
     session: Session = Depends(get_session),
 ):
     """Ask the AI team to write messages to members whose membership ends in the next 7 days.

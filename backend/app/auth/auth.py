@@ -10,17 +10,20 @@ Think of a gym wristband:
 Status codes used here:
 - 401 Unauthorized: we don't know who you are (no token, fake or expired token).
 - 403 Forbidden:    we know who you are, but you are not allowed to do this.
+
+On the live site Google sign-in replaces steps 1 to 3: see app/auth/google.py.
 """
 
 from datetime import UTC, datetime, timedelta
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.auth import google
 from app.auth.security import verify_password
 from app.config import settings
 from app.connection.database import get_session
@@ -92,8 +95,36 @@ def user_from_token(token: str, session: Session) -> User:
     return user
 
 
-def get_current_user(
+def find_user(email: str, session: Session) -> User | None:
+    return session.scalars(select(User).where(func.lower(User.email) == email.strip().lower())).one_or_none()
+
+
+def get_login(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    note: str | None = Header(None, alias=google.NOTE_HEADER, include_in_schema=False),
+    session: Session = Depends(get_session),
+) -> HTTPAuthorizationCredentials | None:
+    """The login token of this request.
+
+    On your computer: the token the browser sent. On the live site: a new token for the account
+    that belongs to the Google visitor. The AI needs one to call our tools.
+    """
+    if not google.is_on():
+        return credentials
+    if note is None:
+        raise unauthorized("Not signed in with Google")
+    try:
+        email = google.email_from_note(note)
+    except jwt.PyJWTError:
+        raise unauthorized("The Google sign-in could not be checked") from None
+    user = find_user(google.google_account(email), session)
+    if user is None:
+        raise unauthorized("The account for this visitor does not exist")
+    return HTTPAuthorizationCredentials(scheme="Bearer", credentials=create_access_token(user))
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(get_login),
     session: Session = Depends(get_session),
 ) -> User:
     """Check the token on a request and return the logged-in user.
@@ -127,10 +158,10 @@ def allowed_branch_id(user: User, requested_branch_id: int | None) -> int | None
 
 @router.post("/login", response_model=TokenResponse)
 def login(body: LoginRequest, session: Session = Depends(get_session)) -> TokenResponse:
-    """Swap an email and password for a token."""
-    user = session.scalars(
-        select(User).where(func.lower(User.email) == body.email.strip().lower())
-    ).one_or_none()
+    """Swap an email and password for a token. Off on the live site: the demo password is public."""
+    if google.is_on():
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Password login is off here: sign in with Google")
+    user = find_user(body.email, session)
     # Same message for "no such email" and "wrong password", so nobody can
     # find out which emails exist by trying.
     if user is None or not user.is_active or not verify_password(body.password, user.password_hash):

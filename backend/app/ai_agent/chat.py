@@ -15,7 +15,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app.ai_agent.data_agent import DataNotAvailable
 from app.ai_agent.graph import ChatContext, ChatPath, ChatState, chat_graph
-from app.auth.auth import bearer, get_current_user
+from app.auth.auth import get_current_user, get_login
 from app.rag.answer import NoRules, Source
 from app.rag.store import AINotAvailable
 
@@ -91,7 +91,7 @@ async def stream_lines(message: str, token: str) -> AsyncIterator[str]:
 
 @router.post("", response_model=ChatReply, dependencies=[Depends(get_current_user)])
 async def chat(
-    body: ChatMessage, login: HTTPAuthorizationCredentials = Depends(bearer)
+    body: ChatMessage, login: HTTPAuthorizationCredentials = Depends(get_login)
 ) -> ChatReply:
     """Ask the assistant anything about the gym. The router picks the right path."""
     try:
@@ -113,7 +113,7 @@ async def chat(
     dependencies=[Depends(get_current_user)],
 )
 async def chat_stream(
-    body: ChatMessage, login: HTTPAuthorizationCredentials = Depends(bearer)
+    body: ChatMessage, login: HTTPAuthorizationCredentials = Depends(get_login)
 ) -> StreamingResponse:
     """The same as POST /chat, but each step is sent as soon as it is done.
 

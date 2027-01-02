@@ -66,6 +66,14 @@ describe('App', () => {
     expect(page.querySelector('mat-nav-list')).toBeNull();
   });
 
+  it('has no log out button after Google sign-in', async () => {
+    logInAs('manager');
+    TestBed.inject(Auth).usesGoogle.set(true);
+    const { page } = await openApp('/dashboard');
+    expect(page.querySelector('app-dashboard')).not.toBeNull();
+    expect(page.querySelector('.logout-button')).toBeNull();
+  });
+
   it('sends you to the login page from every page when you are not logged in', async () => {
     const { fixture, page } = await openApp('/no-such-page');
     expect(page.querySelector('app-login')).not.toBeNull();

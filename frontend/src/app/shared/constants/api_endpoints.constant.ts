@@ -5,6 +5,7 @@ export const API_BASE = '/api';
 export const API_ENDPOINTS = {
   // Login page
   login: `${API_BASE}/auth/login`,
+  me: `${API_BASE}/auth/me`, // who am I?
 
   // Branch picker, also the Settings page
   branches: `${API_BASE}/branches`,

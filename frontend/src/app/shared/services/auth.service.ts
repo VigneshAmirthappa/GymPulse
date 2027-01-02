@@ -14,6 +14,27 @@ export class Auth {
   // Logged-in user, or null
   user = signal<LoggedInUser | null>(this.readSavedUser());
 
+  // True on the live site, where Google asks who you are
+  usesGoogle = signal(false);
+
+  // Runs once, before the first page opens
+  async checkGoogleSignIn() {
+    if (this.user()) return; // already logged in with a password
+    try {
+      const httpRequest = this.http.get<LoggedInUser>(API_ENDPOINTS.me);
+      const { role, branch_id } = await firstValueFrom(httpRequest);
+      this.user.set({ access_token: '', role, branch_id });
+      this.usesGoogle.set(true);
+    } catch {
+      // Not the live site: the login page opens
+    }
+  }
+
+  // Loads the site again, so Google can ask who you are
+  signInAgain() {
+    window.location.reload();
+  }
+
   async login(email: string, password: string) {
     const httpRequest = this.http.post<LoggedInUser>(API_ENDPOINTS.login, { email, password });
     const user = await firstValueFrom(httpRequest); // a wrong password throws an error
